@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_row %}
+{% block title %}{{ t('Residents') }}{% endblock %}
+{% block page_title %}{{ t('Residents') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('users-three') }} {{ t('Residents') }}</h1>
+    <p>{{ t('{n} resident(s) registered').format(n=residents|length) }}</p>
+  </div>
+  {% if role in ('admin', 'doctor') %}
+    <a class="btn" href="{{ url_for('residents.add_resident') }}">{{ ico('plus') }} {{ t('Add Resident') }}</a>
+  {% endif %}
+</div>
+
+<form class="filter-bar" method="get">
+  <div class="form-group grow">
+    <label for="q">{{ t('Search') }}</label>
+    <input type="text" id="q" name="q" value="{{ q }}"
+           placeholder="{{ t('Search by name, room or allergy…') }}"
+           data-live-search autocomplete="off">
+  </div>
+  <div class="form-group">
+    <label>&nbsp;</label>
+    <div class="row">
+      <button class="btn" type="submit">{{ ico('magnifying-glass') }} {{ t('Search') }}</button>
+      {% if q %}
+        <a class="btn btn-outline" href="{{ url_for('residents.list_residents') }}">{{ t('Clear') }}</a>
+      {% endif %}
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t('Name') }}</th>
+          <th>{{ t('Age') }}</th>
+          <th>{{ t('Room') }}</th>
+          <th class="hide-sm">{{ t('Gender') }}</th>
+          <th class="hide-sm">{{ t('Allergies') }}</th>
+          <th class="hide-sm">{{ t("Today's Doses") }}</th>
+          <th>{{ t('Contact') }}</th>
+          <th>{{ t('Actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in residents %}
+        <tr>
+          <td>
+            <a href="{{ url_for('residents.view_resident', rid=r.id) }}">
+              <b>{{ r.name }}</b>
+            </a>
+            <div class="muted">{{ t('Since {date}').format(date=r.created_at[:10] if r.created_at else '—') }}</div>
+          </td>
+          <td>{{ r.age }}</td>
+          <td><span class="badge-pill b-info">{{ r.room_number }}</span></td>
+          <td class="hide-sm">{{ t(r.gender) if r.gender in ('Female', 'Male', 'Not specified') else r.gender }}</td>
+          <td class="hide-sm">
+            {% if r.allergies and r.allergies != 'None known' %}
+              <span class="allergy">{{ ico('warning') }} {{ r.allergies }}</span>
+            {% else %}
+              <span class="muted">{{ t('None') }}</span>
+            {% endif %}
+          </td>
+          <td class="hide-sm nowrap">
+            <b>{{ r.given_today }}/{{ r.dose_today }}</b> {{ t('given') }}
+          </td>
+          <td class="muted nowrap">
+            {{ r.emergency_contact_name or '—' }}<br>
+            {{ r.emergency_contact_phone or '' }}
+          </td>
+          <td class="nowrap">
+            <a class="btn btn-outline btn-sm"
+               href="{{ url_for('residents.view_resident', rid=r.id) }}">{{ t('View') }}</a>
+            {% if role in ('admin', 'doctor') %}
+              <a class="btn btn-outline btn-sm"
+                 href="{{ url_for('residents.edit_resident', rid=r.id) }}">{{ t('Edit') }}</a>
+            {% endif %}
+            {% if role == 'admin' %}
+              <button class="btn btn-danger btn-sm"
+                      onclick="confirmDelete('{{ t('Delete {name}? All medication history will be removed.').format(name=r.name) }}',
+                              '{{ url_for('residents.delete_resident', rid=r.id) }}')">
+                {{ t('Delete') }}
+              </button>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+          {{ empty_row(8, ico('users-three'), 'No residents found. Add your first resident to get started.') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="{{ get_lang() }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ t('Login') }} · CareMed</title>
+  <script>
+    /* Apply the saved colour theme before the first paint (no flash). */
+    (function () {
+      var theme = null;
+      try { theme = localStorage.getItem('caremed-theme'); } catch (e) {}
+      document.documentElement.setAttribute(
+        'data-theme', theme === 'light' ? 'light' : 'dark');
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💊</text></svg>">
+</head>
+<body>
+<div class="login-wrap">
+
+  <!-- ================================================= hero panel -->
+  <section class="login-hero">
+    <h1>{{ ico('pill') }} {{ t('Medication Management') }}<br>{{ t('for Old Age Homes') }}</h1>
+    <p>{{ t("A secure digital system to manage residents' medicines, prescriptions, schedules, caregivers and inventory — all in one place.") }}</p>
+    <ul class="hero-points">
+      <li><span class="tick">{{ ico('check-circle') }}</span> {{ t('Track every dose: given, missed or pending') }}</li>
+      <li><span class="tick">{{ ico('check-circle') }}</span> {{ t('Automatic low-stock and expiry alerts') }}</li>
+      <li><span class="tick">{{ ico('check-circle') }}</span> {{ t('Role-based access for Admin, Doctor & Caregiver') }}</li>
+      <li><span class="tick">{{ ico('check-circle') }}</span> {{ t('Daily, weekly and resident-wise reports') }}</li>
+    </ul>
+  </section>
+
+  <!-- ================================================== login form -->
+  <section class="login-side">
+    <div class="login-card">
+      <div class="login-card-head">
+        <h2>{{ t('Welcome back') }}</h2>
+        <select class="lang-select" id="langSelect"
+                aria-label="{{ t('Language') }}" title="{{ t('Language') }}"
+                onchange="location.href='/set-language/'+this.value">
+          {% for code, name in LANGUAGES.items() %}
+            <option value="{{ code }}" {{ 'selected' if get_lang() == code }}>{{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <p class="muted">{{ t('Sign in to continue to your dashboard.') }}</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'error' if category == 'error' else category }}">
+            <span>{{ ico('warning') if category == 'error' else ico('check-circle') }}</span>
+            <span>{{ t(message) }}</span>
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form method="post" data-validate autocomplete="off">
+        <div class="form-group" style="margin-bottom:1rem">
+          <label for="username">{{ t('Username') }} <span class="req">*</span></label>
+          <input type="text" id="username" name="username"
+                 placeholder="{{ t('e.g. admin') }}" autofocus
+                 data-required data-label="{{ t('Username') }}">
+        </div>
+        <div class="form-group" style="margin-bottom:1.3rem">
+          <label for="password">{{ t('Password') }} <span class="req">*</span></label>
+          <input type="password" id="password" name="password"
+                 placeholder="••••••••" data-required data-label="{{ t('Password') }}">
+        </div>
+        <button type="submit" class="btn btn-block">{{ t('Sign in →') }}</button>
+      </form>
+
+      <div class="demo-box">
+        <b>{{ ico('graduation-cap') }} {{ t('Demo accounts') }}</b>
+        <table>
+          <tr><th>{{ t('Role') }}</th><th>{{ t('Username') }}</th><th>{{ t('Password') }}</th></tr>
+          <tr><td>{{ t('Admin') }}</td><td><code>admin</code></td><td><code>admin123</code></td></tr>
+          <tr><td>{{ t('Doctor') }}</td><td><code>doctor</code></td><td><code>doctor123</code></td></tr>
+          <tr><td>{{ t('Caregiver') }}</td><td><code>caregiver</code></td><td><code>caregiver123</code></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>window.I18N = {{ lang_table() | tojson }};</script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

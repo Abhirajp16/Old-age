@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, empty_row %}
+{% block title %}{{ resident.name }}{% endblock %}
+{% block page_title %}{{ t('Resident Profile') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('users-three') }} {{ resident.name }}</h1>
+    <p>
+      {{ t('Room') }} <span class="badge-pill b-info">{{ resident.room_number }}</span>
+      · {{ resident.age }} {{ t('years') }} · {{ t(resident.gender) if resident.gender in ('Female', 'Male', 'Not specified') else resident.gender }}
+      {% if resident.allergies and resident.allergies != 'None known' %}
+        &nbsp;<span class="allergy">{{ ico('warning') }} {{ t('Allergy:') }} {{ resident.allergies }}</span>
+      {% endif %}
+    </p>
+  </div>
+  <div class="row">
+    <a class="btn btn-outline" href="{{ url_for('residents.list_residents') }}">← {{ t('Back') }}</a>
+    {% if role in ('admin', 'doctor') %}
+      <a class="btn" href="{{ url_for('residents.edit_resident', rid=resident.id) }}">{{ ico('pencil-simple') }} {{ t('Edit') }}</a>
+    {% endif %}
+    {% if role == 'doctor' %}
+      <a class="btn" href="{{ url_for('prescriptions.add_prescription') }}?resident_id={{ resident.id }}">{{ ico('plus') }} {{ t('Prescription') }}</a>
+    {% endif %}
+    {% if role == 'admin' %}
+      <button class="btn btn-danger"
+              onclick="confirmDelete('{{ t('Delete {name} and all their records?').format(name=resident.name) }}',
+                      '{{ url_for('residents.delete_resident', rid=resident.id) }}')">
+        {{ ico('trash') }} {{ t('Delete') }}
+      </button>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ================================================= stats -->
+<div class="stat-grid">
+  <div class="stat s-blue">
+    <div class="label">{{ t('Total Doses Recorded') }}</div>
+    <div class="value">{{ stats.total }}</div>
+  </div>
+  <div class="stat s-green">
+    <div class="label">{{ ico('check-circle') }} {{ t('Given') }}</div>
+    <div class="value">{{ stats.given }}</div>
+    <div class="sub">
+      {{ t('{p}% of doses given').format(p=(100 * stats.given / stats.total) | round(1) if stats.total else 0) }}
+    </div>
+  </div>
+  <div class="stat s-red">
+    <div class="label">{{ ico('x-circle') }} {{ t('Missed') }}</div>
+    <div class="value">{{ stats.missed }}</div>
+  </div>
+  <div class="stat s-amber">
+    <div class="label">{{ ico('hourglass') }} {{ t('Not Given Yet') }}</div>
+    <div class="value">{{ stats.pending }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <!-- =========================================== medical info -->
+  <div class="card">
+    <div class="card-head"><h2>{{ ico('stethoscope') }} {{ t('Medical Information') }}</h2></div>
+    <ul class="detail-list">
+      <li><span class="k">{{ t('Conditions / notes') }}</span>
+          <span class="v" style="font-weight:400;max-width:60%">
+            {{ resident.medical_info or t('Not recorded') }}</span></li>
+      <li><span class="k">{{ t('Allergies') }}</span>
+          <span class="v">
+            {% if resident.allergies and resident.allergies != 'None known' %}
+              <span class="allergy">{{ resident.allergies }}</span>
+            {% else %} {{ t('None known') }} {% endif %}
+          </span></li>
+      <li><span class="k">{{ t('Emergency contact') }}</span>
+          <span class="v">{{ resident.emergency_contact_name or '—' }}</span></li>
+      <li><span class="k">{{ t('Contact phone') }}</span>
+          <span class="v">{{ resident.emergency_contact_phone or '—' }}</span></li>
+      <li><span class="k">{{ t('Registered on') }}</span>
+          <span class="v">{{ resident.created_at[:10] if resident.created_at else '—' }}</span></li>
+      <li><span class="k">{{ t('Assigned caregivers') }}</span>
+          <span class="v">
+            {% if assignments %}
+              {% for a in assignments %}{{ a.full_name }}{% if not loop.last %}, {% endif %}{% endfor %}
+            {% else %} {{ t('Not assigned') }} {% endif %}
+          </span></li>
+    </ul>
+  </div>
+
+  <!-- =========================================== schedules -->
+  <div class="card">
+    <div class="card-head">
+      <h2>{{ ico('calendar-blank') }} {{ t('Active Schedules') }}</h2>
+      {% if role in ('admin', 'doctor') %}
+        <a class="btn btn-outline btn-sm" href="{{ url_for('schedules.create_schedule') }}">{{ ico('plus') }} {{ t('Add') }}</a>
+      {% endif %}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>{{ t('Medicine') }}</th><th>{{ t('Slot') }}</th><th>{{ t('Time') }}</th><th>{{ t('Status') }}</th></tr></thead>
+        <tbody>
+          {% for s in schedules %}
+          <tr>
+            <td>
+              <b>{{ s.medicine_name }}</b>
+              <div class="muted">{{ s.dosage }}</div>
+            </td>
+            <td>{{ t(s.time_slot | capitalize) }}</td>
+            <td class="nowrap">{{ s.scheduled_time }}</td>
+            <td>
+              <span class="badge-pill {{ 'b-given' if s.is_active else 'b-muted' }}">
+                {{ t('Active') if s.is_active else t('Inactive') }}
+              </span>
+            </td>
+          </tr>
+          {% else %}
+            {{ empty_row(4, ico('calendar-blank'), 'No schedules for this resident yet') }}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================== prescriptions -->
+<div class="card">
+  <div class="card-head">
+    <h2>{{ ico('clipboard-text') }} {{ t('Prescriptions') }}</h2>
+    {% if role == 'doctor' %}
+      <a class="btn btn-outline btn-sm" href="{{ url_for('prescriptions.add_prescription') }}">{{ ico('plus') }} {{ t('New Prescription') }}</a>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>{{ t('Medicine') }}</th><th>{{ t('Dosage') }}</th><th class="hide-sm">{{ t('Instructions') }}</th>
+            <th>{{ t('Period') }}</th><th>{{ t('Prescribed by') }}</th>
+            {% if role in ('admin', 'doctor') %}<th></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for p in prescriptions %}
+        <tr>
+          <td><b>{{ p.medicine_name }}</b> <span class="muted">({{ p.type }})</span></td>
+          <td>{{ p.dosage }}</td>
+          <td class="hide-sm muted">{{ p.instructions or '—' }}</td>
+          <td class="nowrap muted">{{ p.start_date }} → {{ p.end_date }}</td>
+          <td class="muted">{{ p.doctor_name }}</td>
+          {% if role in ('admin', 'doctor') %}
+          <td class="nowrap">
+            <a class="btn btn-outline btn-sm"
+               href="{{ url_for('prescriptions.edit_prescription', pid=p.id) }}">{{ t('Edit') }}</a>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+          {{ empty_row(6 if role in ('admin','doctor') else 5, ico('clipboard-text'), 'No prescriptions recorded') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- =========================================== medication history -->
+<div class="card mb-0">
+  <div class="card-head">
+    <h2>{{ ico('scroll') }} {{ t('Medication History') }}</h2>
+    <a class="btn btn-outline btn-sm"
+       href="{{ url_for('schedules.history', resident_id=resident.id) }}">{{ t('View full history →') }}</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>{{ t('Date') }}</th><th>{{ t('Time') }}</th><th>{{ t('Medicine') }}</th>
+            <th>{{ t('Status') }}</th><th class="hide-sm">{{ t('Caregiver') }}</th>
+            <th class="hide-sm">{{ t('Reason / Notes') }}</th></tr>
+      </thead>
+      <tbody>
+        {% for h in history[:25] %}
+        <tr>
+          <td class="nowrap">{{ h.dose_date }}</td>
+          <td class="nowrap muted">{{ h.logged_at[11:16] if h.logged_at else '—' }}</td>
+          <td>{{ h.medicine_name }} <span class="muted">({{ h.dosage }})</span></td>
+          <td>{{ status_badge(h.status) }}</td>
+          <td class="hide-sm muted">{{ h.caregiver_name or '—' }}</td>
+          <td class="hide-sm muted">
+            {{ h.missed_reason or h.notes or '—' }}
+          </td>
+        </tr>
+        {% else %}
+          {{ empty_row(6, ico('scroll'), 'No medication history yet') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

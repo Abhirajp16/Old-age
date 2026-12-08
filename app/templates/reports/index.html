@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Reports') }}{% endblock %}
+{% block page_title %}{{ t('Reports') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('chart-line-up') }} {{ t('Reports') }}</h1>
+    <p>{{ t('Everything you need for the daily log book — each report can be downloaded as CSV.') }}</p>
+  </div>
+</div>
+
+<!-- ================================================== summary -->
+<div class="stat-grid">
+  <div class="stat s-blue">
+    <div class="label">{{ t('Doses Today') }}</div>
+    <div class="value">{{ summary.today_total }}</div>
+    <div class="sub">{{ today }}</div>
+  </div>
+  <div class="stat s-green">
+    <div class="label">{{ ico('check-circle') }} {{ t('Given Today') }}</div>
+    <div class="value">{{ summary.today_given }}</div>
+  </div>
+  <div class="stat s-red">
+    <div class="label">{{ ico('x-circle') }} {{ t('Missed Today') }}</div>
+    <div class="value">{{ summary.today_missed }}</div>
+  </div>
+  <div class="stat s-green">
+    <div class="label">{{ ico('check-circle') }} {{ t('Given (7 days)') }}</div>
+    <div class="value">{{ summary.week_given }}</div>
+    <div class="sub">{{ t('Since {date}').format(date=week_start) }}</div>
+  </div>
+  <div class="stat s-red">
+    <div class="label">{{ ico('x-circle') }} {{ t('Missed (7 days)') }}</div>
+    <div class="value">{{ summary.week_missed }}</div>
+  </div>
+  <div class="stat s-amber">
+    <div class="label">{{ ico('package') }} {{ t('Stock Issues') }}</div>
+    <div class="value">{{ summary.low_stock + summary.expired }}</div>
+    <div class="sub">{{ t('{a} low · {b} expired').format(a=summary.low_stock, b=summary.expired) }}</div>
+  </div>
+</div>
+
+<!-- ================================================== report cards -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>{{ ico('calendar-dots') }} {{ t('Daily Medication Report') }}</h2></div>
+    <p class="muted">{{ t('All doses given, missed or not given yet on a selected date, with the caregiver who recorded each one.') }}</p>
+    <a class="btn" href="{{ url_for('reports.daily') }}">{{ t('Open daily report →') }}</a>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>{{ ico('calendar-blank') }} {{ t('Weekly Medication Report') }}</h2></div>
+    <p class="muted">{{ t('Seven days on one page, with a chart showing each day.') }}</p>
+    <a class="btn" href="{{ url_for('reports.weekly') }}">{{ t('Open weekly report →') }}</a>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>{{ ico('users-three') }} {{ t('Resident-wise Medication History') }}</h2></div>
+    <p class="muted">{{ t("Everything about one resident's medicines: how many were given, missed or are still waiting, shown as a percentage.") }}</p>
+    <a class="btn" href="{{ url_for('reports.resident') }}">{{ t('Open resident report →') }}</a>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>{{ ico('x-circle') }} {{ t('Missed-dose Report') }}</h2></div>
+    <p class="muted">{{ t('Every missed dose in a date range, with the reason for each one.') }}</p>
+    <a class="btn" href="{{ url_for('reports.missed') }}">{{ t('Open missed-dose report →') }}</a>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>{{ ico('package') }} {{ t('Medicine Stock Report') }}</h2></div>
+    <p class="muted">{{ t('Current stock, plus medicines running low or expired, with the level at which we should buy more.') }}</p>
+    <a class="btn" href="{{ url_for('reports.stock') }}">{{ t('Open stock report →') }}</a>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>{{ ico('printer') }} {{ t('Exporting data') }}</h2></div>
+    <p class="muted">{{ t('Every report page has a Download CSV button that works in Excel and Google Sheets, plus a print-friendly layout (Ctrl+P).') }}</p>
+    <div class="row">
+      <a class="btn btn-outline" href="{{ url_for('reports.daily', export='csv') }}">CSV: {{ t('today') }}</a>
+      <a class="btn btn-outline" href="{{ url_for('reports.stock', export='csv') }}">CSV: {{ t('stock') }}</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

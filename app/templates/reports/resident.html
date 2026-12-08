@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, empty_row %}
+{% block title %}{{ t('Resident Report') }}{% endblock %}
+{% block page_title %}{{ t('Resident Report') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('users-three') }} {{ t('Resident-wise Medication History') }}</h1>
+    <p>{% if resident %}{{ resident.name }} · {{ t('Room {n}').format(n=resident.room_number) }}
+       {% else %}{{ t('Choose a resident to see how their medicines are going') }}{% endif %}</p>
+  </div>
+  <div class="row">
+    <a class="btn btn-outline" href="{{ url_for('reports.index') }}">← {{ t('Reports') }}</a>
+    {% if resident %}
+      <a class="btn btn-success"
+         href="{{ url_for('reports.resident', resident_id=resident_id,
+                          date_from=date_from, date_to=date_to, export='csv') }}">
+        {{ ico('download-simple') }} {{ t('Download CSV') }}
+      </a>
+      <button class="btn btn-outline" onclick="window.print()">{{ ico('printer') }} {{ t('Print') }}</button>
+    {% endif %}
+  </div>
+</div>
+
+<form class="filter-bar" method="get">
+  <div class="form-group grow">
+    <label for="resident_id">{{ t('Resident') }} <span class="req">*</span></label>
+    <select id="resident_id" name="resident_id" data-required data-label="{{ t('Resident') }}">
+      <option value="">— {{ t('Select resident') }} —</option>
+      {% for r in residents %}
+        <option value="{{ r.id }}" {{ 'selected' if resident_id == r.id }}>
+          {{ r.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="date_from">{{ t('From') }}</label>
+    <input type="date" id="date_from" name="date_from" value="{{ date_from }}">
+  </div>
+  <div class="form-group">
+    <label for="date_to">{{ t('To') }}</label>
+    <input type="date" id="date_to" name="date_to" value="{{ date_to }}">
+  </div>
+  <div class="form-group">
+    <label>&nbsp;</label>
+    <div class="row">
+      <button class="btn" type="submit">{{ t('Generate') }}</button>
+      <a class="btn btn-outline" href="{{ url_for('reports.resident') }}">{{ t('Reset') }}</a>
+    </div>
+  </div>
+</form>
+
+{% if resident %}
+<div class="stat-grid">
+  <div class="stat s-blue"><div class="label">{{ t('Total doses') }}</div>
+    <div class="value">{{ stats.total }}</div></div>
+  <div class="stat s-green"><div class="label">{{ ico('check-circle') }} {{ t('Given') }}</div>
+    <div class="value">{{ stats.given }}</div></div>
+  <div class="stat s-red"><div class="label">{{ ico('x-circle') }} {{ t('Missed') }}</div>
+    <div class="value">{{ stats.missed }}</div></div>
+  <div class="stat s-amber"><div class="label">{{ ico('hourglass') }} {{ t('Not Given Yet') }}</div>
+    <div class="value">{{ stats.pending }}</div></div>
+  <div class="stat s-blue"><div class="label">{{ t('% of Doses Given') }}</div>
+    <div class="value">{{ stats.adherence }}%</div>
+    <div class="sub">{{ date_from }} → {{ date_to }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>{{ ico('stethoscope') }} {{ t('Medical Summary') }}</h2></div>
+  <ul class="detail-list">
+    <li><span class="k">{{ t('Age / Room') }}</span>
+        <span class="v">{{ resident.age }} · {{ resident.room_number }}</span></li>
+    <li><span class="k">{{ t('Conditions') }}</span>
+        <span class="v" style="font-weight:400;max-width:65%">
+          {{ resident.medical_info or t('Not recorded') }}</span></li>
+    <li><span class="k">{{ t('Allergies') }}</span>
+        <span class="v">
+          {% if resident.allergies and resident.allergies != 'None known' %}
+            <span class="allergy">{{ resident.allergies }}</span>
+          {% else %} {{ t('None known') }} {% endif %}
+        </span></li>
+    <li><span class="k">{{ t('Emergency contact') }}</span>
+        <span class="v">{{ resident.emergency_contact_name or '—' }}
+          {{ resident.emergency_contact_phone }}</span></li>
+  </ul>
+</div>
+
+{% if prescriptions %}
+<div class="card">
+  <div class="card-head"><h2>{{ ico('clipboard-text') }} {{ t('Prescriptions') }}</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{{ t('Medicine') }}</th><th>{{ t('Dosage') }}</th><th>{{ t('Period') }}</th>
+                 <th class="hide-sm">{{ t('Doctor') }}</th></tr></thead>
+      <tbody>
+        {% for p in prescriptions %}
+        <tr>
+          <td><b>{{ p.medicine_name }}</b> <span class="muted">({{ t(p.type) }})</span></td>
+          <td>{{ p.dosage }}</td>
+          <td class="nowrap muted">{{ p.start_date }} → {{ p.end_date }}</td>
+          <td class="hide-sm muted">{{ p.doctor_name }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="card mb-0">
+  <div class="card-head">
+    <h2>{{ ico('scroll') }} {{ t('Medication Records') }}</h2>
+    <span class="muted">{{ t('{n} record(s)').format(n=rows|length) }}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>{{ t('Date') }}</th><th>{{ t('Time') }}</th><th>{{ t('Medicine') }}</th><th>{{ t('Status') }}</th>
+            <th class="hide-sm">{{ t('Caregiver') }}</th><th class="hide-sm">{{ t('Reason') }}</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="nowrap"><b>{{ r.dose_date }}</b></td>
+          <td class="nowrap muted">{{ r.scheduled_time }}</td>
+          <td>{{ r.medicine_name }} <span class="muted">({{ r.dosage }})</span></td>
+          <td>{{ status_badge(r.status) }}</td>
+          <td class="hide-sm muted">{{ r.caregiver_name or '—' }}</td>
+          <td class="hide-sm muted">{{ r.missed_reason or '—' }}</td>
+        </tr>
+        {% else %}
+          {{ empty_row(6, ico('scroll'), 'No records in this date range') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_row %}
+{% block title %}{{ t('Stock Report') }}{% endblock %}
+{% block page_title %}{{ t('Stock Report') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('package') }} {{ t('Medicine Stock Report') }}</h1>
+    <p>{{ t('How much medicine is left, what is running low and what expires soon.') }}</p>
+  </div>
+  <div class="row">
+    <a class="btn btn-outline" href="{{ url_for('reports.index') }}">← {{ t('Reports') }}</a>
+    <a class="btn btn-success"
+       href="{{ url_for('reports.stock', filter=filter, export='csv') }}">
+      {{ ico('download-simple') }} {{ t('Download CSV') }}
+    </a>
+    <button class="btn btn-outline" onclick="window.print()">{{ ico('printer') }} {{ t('Print') }}</button>
+  </div>
+</div>
+
+<form class="filter-bar" method="get">
+  <div class="form-group">
+    <label for="filter">{{ t('Show') }}</label>
+    <select id="filter" name="filter" onchange="this.form.submit()">
+      <option value="all" {{ 'selected' if filter == 'all' }}>{{ t('All medicines') }}</option>
+      <option value="low" {{ 'selected' if filter == 'low' }}>{{ t('Running Low') }}</option>
+      <option value="expired" {{ 'selected' if filter == 'expired' }}>{{ t('Expired') }}</option>
+      <option value="ok" {{ 'selected' if filter == 'ok' }}>{{ t('Healthy only') }}</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label>&nbsp;</label>
+    <a class="btn btn-outline" href="{{ url_for('reports.stock') }}">{{ t('Reset') }}</a>
+  </div>
+</form>
+
+<div class="stat-grid">
+  <div class="stat s-blue"><div class="label">{{ t('Medicines listed') }}</div>
+    <div class="value">{{ stats.total }}</div></div>
+  <div class="stat s-blue"><div class="label">{{ t('Total units') }}</div>
+    <div class="value">{{ stats.units }}</div></div>
+  <div class="stat s-amber"><div class="label">{{ ico('warning') }} {{ t('Running Low') }}</div>
+    <div class="value">{{ stats.low }}</div></div>
+  <div class="stat s-red"><div class="label">{{ ico('stop-circle') }} {{ t('Expired') }}</div>
+    <div class="value">{{ stats.expired }}</div></div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t('Medicine') }}</th><th class="hide-sm">{{ t('Type') }}</th>
+          <th>{{ t('Dosage') }}</th><th>{{ t('Stock') }}</th><th>{{ t('Buy-more level') }}</th>
+          <th>{{ t('Expiry') }}</th><th>{{ t('Status') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in rows %}
+        <tr>
+          <td><b>{{ m.name }}</b></td>
+          <td class="hide-sm"><span class="badge-pill b-info">{{ t(m.type) }}</span></td>
+          <td>{{ m.dosage }}</td>
+          <td><b>{{ m.stock_quantity }}</b> {{ t('units') }}</td>
+          <td class="muted">{{ m.reorder_level }}</td>
+          <td class="nowrap">
+            {{ m.expiry_date }}
+            {% if m.is_expired %}
+              <br><span class="badge-pill b-missed">{{ t('EXPIRED') }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if m.is_expired %}
+              <span class="badge-pill b-missed">{{ t('EXPIRED') }}</span>
+            {% elif m.is_low %}
+              <span class="badge-pill b-pending">{{ t('LOW') }}</span>
+            {% else %}
+              <span class="badge-pill b-given">{{ t('HEALTHY') }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+          {{ empty_row(7, ico('package'), 'No medicines match this filter') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

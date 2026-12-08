@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, empty_row %}
+{% block title %}{{ t('Admin Dashboard') }}{% endblock %}
+{% block page_title %}{{ t('Admin Dashboard') }}{% endblock %}
+
+{% block content %}
+<!-- ==================================================== hero header -->
+<section class="hero">
+  <div class="hero-copy">
+    <span class="hero-kicker">{{ ico('squares-four') }} {{ t('Admin Dashboard') }}</span>
+    <h1>{{ t('Hello') }}, {{ (current_full_name.split(' ')[0] if current_full_name else '') or t('there') }}</h1>
+    <p>{{ t('A simple look at today') }} · {{ today }}</p>
+    <div class="row hero-actions">
+      <a class="btn btn-hero" href="{{ url_for('reports.index') }}">{{ ico('chart-line-up') }} {{ t('Reports') }}</a>
+      <a class="btn btn-hero-ghost" href="{{ url_for('schedules.create_schedule') }}">{{ ico('plus') }} {{ t('Add Schedule') }}</a>
+    </div>
+  </div>
+  <aside class="hero-aside">
+    <div class="hero-big">{{ alerts.missed_today + alerts.low_stock + alerts.expired }}</div>
+    <div class="hero-note">{{ ico('warning') }} {{ t('things need your attention') }}</div>
+    <a class="hero-note" href="{{ url_for('notifications.page') }}">{{ ico('bell') }} {{ t('Open reminders →') }}</a>
+  </aside>
+</section>
+
+<!-- ======================================================= KPI strip -->
+<section class="kpi-strip" aria-label="{{ t('Key numbers') }}">
+  <div class="kpi k-blue">
+    <span class="kpi-ico">{{ ico('users-three') }}</span>
+    <span class="kpi-txt"><b>{{ kpis.residents }}</b><span>{{ t('Residents') }}</span></span>
+  </div>
+  <div class="kpi k-blue">
+    <span class="kpi-ico">{{ ico('pill') }}</span>
+    <span class="kpi-txt"><b>{{ kpis.medicines }}</b><span>{{ t('Medicines') }}</span></span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-ico">{{ ico('calendar-blank') }}</span>
+    <span class="kpi-txt"><b>{{ kpis.today_total }}</b><span>{{ t('Doses Today') }}</span></span>
+  </div>
+  <div class="kpi k-amber">
+    <span class="kpi-ico">{{ ico('hourglass') }}</span>
+    <span class="kpi-txt"><b>{{ kpis.pending }}</b><span>{{ t('Not Given Yet') }}</span></span>
+  </div>
+  <div class="kpi k-amber">
+    <span class="kpi-ico">{{ ico('package') }}</span>
+    <span class="kpi-txt"><b>{{ kpis.low_stock }}</b><span>{{ t('Running Low') }}</span></span>
+  </div>
+  <div class="kpi k-red">
+    <span class="kpi-ico">{{ ico('stop-circle') }}</span>
+    <span class="kpi-txt"><b>{{ kpis.expired }}</b><span>{{ t('Expired') }}</span></span>
+  </div>
+</section>
+
+<!-- ==================================================== simple charts -->
+<div class="chart-grid">
+  <div class="card">
+    <div class="card-head"><h2>{{ t("Today's Medicines") }}</h2></div>
+    <p class="muted" style="margin:-4px 0 10px">{{ t("How today's doses are going so far") }}</p>
+    <div class="chart-box">
+      <canvas id="chartDoseStatus"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>{{ t('Last 7 Days') }}</h2></div>
+    <p class="muted" style="margin:-4px 0 10px">{{ t('Medicines given, missed and waiting — one bar per day') }}</p>
+    <div class="chart-box">
+      <canvas id="chartTrend"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="chart-grid">
+  <div class="card">
+    <div class="card-head">
+      <h2>{{ t('How Much Medicine Is Left') }}</h2>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('inventory.overview') }}">{{ t('Open inventory') }}</a>
+    </div>
+    <p class="muted" style="margin:-4px 0 10px">{{ t('The 10 medicines with the least stock') }}</p>
+    <div class="chart-box">
+      <canvas id="chartStock"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>{{ ico('warning') }} {{ t('Things To Check') }}</h2></div>
+
+    {% if low_stock %}
+      <div class="alert alert-warning mb-0">
+        <span>{{ ico('package') }}</span>
+        <span><b>{{ t('{n} medicine(s) running low — please buy more:').format(n=low_stock|length) }}</b>
+          {% for m in low_stock[:4] %}
+            {{ m.name }} ({{ t('{n} left').format(n=m.stock_quantity) }}){% if not loop.last %}, {% endif %}
+          {% endfor %}
+          {% if low_stock|length > 4 %}…{% endif %}
+        </span>
+      </div>
+    {% endif %}
+
+    {% if expired %}
+      <div class="alert alert-error">
+        <span>{{ ico('stop-circle') }}</span>
+        <span><b>{{ t('{n} medicine(s) expired — do not use:').format(n=expired|length) }}</b>
+          {% for m in expired[:4] %}
+            {{ m.name }} ({{ t('ended {date}').format(date=m.expiry_date) }}){% if not loop.last %}, {% endif %}
+          {% endfor %}
+        </span>
+      </div>
+    {% endif %}
+
+    {% if expiring_soon %}
+      <div class="alert alert-info">
+        <span>{{ ico('alarm') }}</span>
+        <span><b>{{ t('{n} medicine(s) expire within 30 days — use these first:').format(n=expiring_soon|length) }}</b>
+          {% for m in expiring_soon[:3] %}
+            {{ m.name }} ({{ m.expiry_date }}){% if not loop.last %}, {% endif %}
+          {% endfor %}
+        </span>
+      </div>
+    {% endif %}
+
+    {% if not low_stock and not expired and not expiring_soon %}
+      <div class="alert alert-success"><span>{{ ico('check-circle') }}</span><span>{{ t('All good — nothing needs attention.') }}</span></div>
+    {% endif %}
+
+    <div class="mt-1">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('notifications.page') }}">{{ t('See all reminders →') }}</a>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================ what to give today -->
+<div class="card">
+  <div class="card-head">
+    <h2>{{ ico('calendar-blank') }} {{ t('What To Give Today') }}</h2>
+    <div class="row">
+      <span class="badge-pill b-given">{{ t('{n} given').format(n=kpis.given) }}</span>
+      <span class="badge-pill b-missed">{{ t('{n} missed').format(n=kpis.missed) }}</span>
+      <span class="badge-pill b-pending">{{ t('{n} not given yet').format(n=kpis.pending) }}</span>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('schedules.list_schedules', view='today') }}">{{ t('See full schedule') }}</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t('Time') }}</th><th>{{ t('Resident') }}</th><th>{{ t('Medicine') }}</th>
+          <th class="hide-sm">{{ t('How much') }}</th><th>{{ t('Status') }}</th>
+          <th class="hide-sm">{{ t('Given by') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in upcoming[:14] %}
+        <tr>
+          <td class="nowrap"><b>{{ d.scheduled_time }}</b>
+            <div class="muted">{{ t(slot_labels.get(d.time_slot, d.time_slot)) }}</div>
+          </td>
+          <td>
+            <a href="{{ url_for('residents.view_resident', rid=d.resident_id) }}"><b>{{ d.resident_name }}</b></a>
+            <div class="muted">{{ t('Room {n}').format(n=d.room_number) }}</div>
+          </td>
+          <td>{{ d.medicine_name }}</td>
+          <td class="hide-sm">{{ d.dosage }}</td>
+          <td>{{ status_badge(d.status) }}</td>
+          <td class="hide-sm muted">{{ d.caregiver_name or '—' }}</td>
+        </tr>
+        {% else %}
+          {{ empty_row(6, ico('calendar-blank'), 'Nothing scheduled for today') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ============================================ doses missed -->
+<div class="card mb-0">
+  <div class="card-head">
+    <h2>{{ ico('x-circle') }} {{ t('Doses Missed Recently') }}</h2>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('reports.missed') }}">{{ t('See full report') }}</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>{{ t('Date') }}</th><th>{{ t('Resident') }}</th><th>{{ t('Medicine') }}</th>
+            <th>{{ t('Why it was missed') }}</th><th class="hide-sm">{{ t('Recorded by') }}</th></tr>
+      </thead>
+      <tbody>
+        {% for m in missed_recent %}
+        <tr>
+          <td class="nowrap">{{ m.dose_date }}</td>
+          <td><b>{{ m.resident_name }}</b></td>
+          <td>{{ m.medicine_name }}</td>
+          <td>{{ m.missed_reason or '—' }}</td>
+          <td class="hide-sm muted">{{ m.caregiver_name or '—' }}</td>
+        </tr>
+        {% else %}
+          {{ empty_row(5, ico('confetti'), 'No doses missed — well done!') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+window.CHART_SPECS = [
+  { kind: 'doughnut', canvas: 'chartDoseStatus',
+    labels: {{ dose_status_chart.labels | tojson }},
+    data: {{ dose_status_chart.data | tojson }} },
+  { kind: 'stackedBar', canvas: 'chartTrend',
+    labels: {{ trend_chart.labels | tojson }},
+    given: {{ trend_chart.given | tojson }},
+    missed: {{ trend_chart.missed | tojson }},
+    pending: {{ trend_chart.pending | tojson }} },
+  { kind: 'hBar', canvas: 'chartStock',
+    labels: {{ stock_chart.labels | tojson }},
+    data: {{ stock_chart.data | tojson }},
+    reorder: {{ stock_chart.reorder | tojson }} },
+];
+</script>
+{% endblock %}

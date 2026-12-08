@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, empty_row %}
+{% block title %}{{ t('Weekly Report') }}{% endblock %}
+{% block page_title %}{{ t('Weekly Report') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('calendar-blank') }} {{ t('Weekly Medication Report') }}</h1>
+    <p>{{ start }} → {{ end }} (7 {{ t('days') }})</p>
+  </div>
+  <div class="row">
+    <a class="btn btn-outline" href="{{ url_for('reports.index') }}">← {{ t('Reports') }}</a>
+    <a class="btn btn-success"
+       href="{{ url_for('reports.weekly', end=end, resident_id=resident_id, export='csv') }}">
+      {{ ico('download-simple') }} {{ t('Download CSV') }}
+    </a>
+    <button class="btn btn-outline" onclick="window.print()">{{ ico('printer') }} {{ t('Print') }}</button>
+  </div>
+</div>
+
+<form class="filter-bar" method="get">
+  <div class="form-group">
+    <label for="end">{{ t('Week ending') }}</label>
+    <input type="date" id="end" name="end" value="{{ end }}">
+  </div>
+  <div class="form-group grow">
+    <label for="resident_id">{{ t('Resident') }}</label>
+    <select id="resident_id" name="resident_id">
+      <option value="">{{ t('All residents') }}</option>
+      {% for r in residents %}
+        <option value="{{ r.id }}" {{ 'selected' if resident_id == r.id }}>
+          {{ r.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>&nbsp;</label>
+    <div class="row">
+      <button class="btn" type="submit">{{ t('Apply') }}</button>
+      <a class="btn btn-outline" href="{{ url_for('reports.weekly') }}">{{ t('Reset') }}</a>
+    </div>
+  </div>
+</form>
+
+<div class="stat-grid">
+  <div class="stat s-blue"><div class="label">{{ t('Total doses') }}</div>
+    <div class="value">{{ stats.total }}</div></div>
+  <div class="stat s-green"><div class="label">{{ ico('check-circle') }} {{ t('Given') }}</div>
+    <div class="value">{{ stats.given }}</div></div>
+  <div class="stat s-red"><div class="label">{{ ico('x-circle') }} {{ t('Missed') }}</div>
+    <div class="value">{{ stats.missed }}</div></div>
+  <div class="stat s-amber"><div class="label">{{ ico('hourglass') }} {{ t('Not Given Yet') }}</div>
+    <div class="value">{{ stats.pending }}</div></div>
+  <div class="stat s-blue"><div class="label">{{ t('% of Doses Given') }}</div>
+    <div class="value">
+      {{ (100 * stats.given / stats.total) | round(1) if stats.total else 0 }}%
+    </div>
+    <div class="sub">{{ t('given / total') }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>{{ t('Daily Breakdown') }}</h2></div>
+  <div class="chart-box"><canvas id="chartWeek"></canvas></div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2>{{ t('Dose Records') }}</h2>
+    <span class="muted">{{ t('Showing up to {n} record(s)').format(n=rows|length) }}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t('Date') }}</th><th>{{ t('Time') }}</th><th>{{ t('Resident') }}</th><th>{{ t('Medicine') }}</th>
+          <th>{{ t('Status') }}</th><th class="hide-sm">{{ t('Caregiver') }}</th>
+          <th class="hide-sm">{{ t('Reason') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="nowrap"><b>{{ r.dose_date }}</b></td>
+          <td class="nowrap muted">{{ r.scheduled_time }}</td>
+          <td>
+            <b>{{ r.resident_name }}</b>
+            <div class="muted">{{ t('Room {n}').format(n=r.room_number) }}</div>
+          </td>
+          <td>{{ r.medicine_name }}</td>
+          <td>{{ status_badge(r.status) }}</td>
+          <td class="hide-sm muted">{{ r.caregiver_name or '—' }}</td>
+          <td class="hide-sm muted">{{ r.missed_reason or '—' }}</td>
+        </tr>
+        {% else %}
+          {{ empty_row(7, ico('calendar-blank'), 'No doses recorded this week') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+window.CHART_SPECS = [
+  { kind: 'stackedBar', canvas: 'chartWeek',
+    labels: {{ chart.labels | tojson }},
+    given: {{ chart.given | tojson }},
+    missed: {{ chart.missed | tojson }},
+    pending: {{ chart.pending | tojson }} },
+];
+</script>
+{% endblock %}

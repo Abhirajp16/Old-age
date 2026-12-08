@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, empty_row %}
+{% block title %}{{ t('Medication Schedule') }}{% endblock %}
+{% block page_title %}{{ t('Medication Schedule') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('calendar-blank') }} {{ t('Medication Schedule') }}</h1>
+    <p>
+      {% if view == 'today' %}{{ t("Showing today's doses") }} ({{ today }})
+      {% else %}{{ t('Showing upcoming doses (next 7 days)') }}{% endif %}
+      · {{ t('{n} dose(s)').format(n=doses|length) }}
+    </p>
+  </div>
+  <div class="row">
+    {% if role in ('admin', 'doctor') %}
+      <a class="btn" href="{{ url_for('schedules.create_schedule') }}">{{ ico('plus') }} {{ t('New Schedule') }}</a>
+    {% endif %}
+    <a class="btn btn-outline" href="{{ url_for('schedules.history') }}">{{ ico('scroll') }} {{ t('History') }}</a>
+  </div>
+</div>
+
+<!-- view switcher -->
+<div class="tabs">
+  <a href="{{ url_for('schedules.list_schedules', view='today') }}"
+     class="{{ 'active' if view == 'today' }}">{{ ico('calendar-dots') }} {{ t('Today') }}</a>
+  <a href="{{ url_for('schedules.list_schedules', view='upcoming') }}"
+     class="{{ 'active' if view == 'upcoming' }}">{{ ico('fast-forward') }} {{ t('Upcoming (7 days)') }}</a>
+</div>
+
+<form class="filter-bar" method="get">
+  <input type="hidden" name="view" value="{{ view }}">
+  <div class="form-group grow">
+    <label for="q">{{ t('Search') }}</label>
+    <input type="text" id="q" name="q" value="{{ q }}"
+           placeholder="{{ t('Search resident, medicine or room…') }}"
+           data-live-search autocomplete="off">
+  </div>
+  <div class="form-group">
+    <label for="resident_id">{{ t('Resident') }}</label>
+    <select id="resident_id" name="resident_id" onchange="this.form.submit()">
+      <option value="">{{ t('All residents') }}</option>
+      {% for r in residents %}
+        <option value="{{ r.id }}" {{ 'selected' if resident_id == r.id }}>
+          {{ r.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="slot">{{ t('Time slot') }}</label>
+    <select id="slot" name="slot" onchange="this.form.submit()">
+      <option value="">{{ t('All slots') }}</option>
+      {% for key, label in slot_labels.items() %}
+        <option value="{{ key }}" {{ 'selected' if slot == key }}>{{ t(label) }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>&nbsp;</label>
+    <a class="btn btn-outline" href="{{ url_for('schedules.list_schedules', view=view) }}">{{ t('Clear') }}</a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t('Date / Time') }}</th>
+          <th>{{ t('Resident') }}</th>
+          <th>{{ t('Medicine') }}</th>
+          <th class="hide-sm">{{ t('Dosage') }}</th>
+          <th>{{ t('Status') }}</th>
+          <th class="hide-sm">{{ t('Recorded By') }}</th>
+          <th>{{ t('Action') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in doses %}
+        <tr data-dose-row>
+          <td class="nowrap">
+            <b>{{ d.dose_date }}</b>
+            <div class="muted">{{ d.scheduled_time }} · {{ t(slot_labels.get(d.time_slot, d.time_slot)) }}</div>
+          </td>
+          <td>
+            <a href="{{ url_for('residents.view_resident', rid=d.resident_id) }}">
+              <b>{{ d.resident_name }}</b>
+            </a>
+            <div class="muted">{{ t('Room {n}').format(n=d.room_number) }}</div>
+          </td>
+          <td>
+            {{ d.medicine_name }}
+            {% if d.stock_quantity <= 0 %}
+              <span class="badge-pill b-missed">{{ t('OUT OF STOCK') }}</span>
+            {% endif %}
+          </td>
+          <td class="hide-sm">{{ d.dosage }}</td>
+          <td>
+            {{ status_badge(d.status) }}
+            {% if d.status == 'missed' and d.missed_reason %}
+              <div class="muted" style="font-size:.8rem">{{ d.missed_reason }}</div>
+            {% endif %}
+          </td>
+          <td class="hide-sm muted">{{ d.caregiver_name or '—' }}</td>
+          <td class="nowrap">
+            {% if d.can_mark %}
+              <button class="btn btn-success btn-sm" data-mark="{{ d.log_id }}" data-status="given">{{ ico('check') }} {{ t('Given') }}</button>
+              <button class="btn btn-danger btn-sm" data-mark="{{ d.log_id }}" data-status="missed">{{ ico('x') }} {{ t('Missed') }}</button>
+            {% elif d.status == 'pending' %}
+              <span class="muted">{{ t('Scheduled') }}</span>
+            {% else %}
+              <span class="muted">{{ ico('check') }} {{ t('Recorded') }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+          {{ empty_row(7, ico('calendar-blank'), 'No doses match these filters') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# ---- admin/doctor: manage active schedules ---- #}
+{% if role in ('admin', 'doctor') %}
+<div class="card mb-0">
+  <div class="card-head">
+    <h2>{{ ico('gear') }} {{ t('Active Schedule Definitions') }}</h2>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('schedules.create_schedule') }}">{{ ico('plus') }} {{ t('New Schedule') }}</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>{{ t('Resident') }}</th><th>{{ t('Medicine') }}</th><th>{{ t('Slot') }}</th><th>{{ t('Time') }}</th>
+            <th class="hide-sm">{{ t('Valid Period') }}</th><th>{{ t('Status') }}</th><th>{{ t('Actions') }}</th></tr>
+      </thead>
+      <tbody>
+        {% set seen_schedules = [] %}
+        {% for d in doses[:60] %}
+          {% if d.schedule_id not in seen_schedules %}
+            {% set _ = seen_schedules.append(d.schedule_id) %}
+        <tr>
+          <td><b>{{ d.resident_name }}</b></td>
+          <td>{{ d.medicine_name }}</td>
+          <td>{{ t(slot_labels.get(d.time_slot, d.time_slot)) }}</td>
+          <td class="nowrap">{{ d.scheduled_time }}</td>
+          <td class="hide-sm muted nowrap">
+            {{ d.sched_start }} → {{ d.sched_end or t('open') }}
+          </td>
+          <td>
+            <span class="badge-pill {{ 'b-given' if d.is_active else 'b-muted' }}">
+              {{ t('Active') if d.is_active else t('Inactive') }}
+            </span>
+          </td>
+          <td class="nowrap">
+            <form method="post" style="display:inline"
+                  action="{{ url_for('schedules.toggle_schedule', sid=d.schedule_id) }}">
+              <button class="btn btn-outline btn-sm" type="submit">
+                {{ t('Deactivate') if d.is_active else t('Activate') }}
+              </button>
+            </form>
+            <button class="btn btn-danger btn-sm"
+                    onclick="confirmDelete('{{ t('Deactivate this schedule? No new dose rows will be created.') }}',
+                            '{{ url_for('schedules.delete_schedule', sid=d.schedule_id) }}')">
+              {{ t('Delete') }}
+            </button>
+          </td>
+        </tr>
+          {% endif %}
+        {% else %}
+          {{ empty_row(7, ico('gear'), 'No active schedule definitions') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

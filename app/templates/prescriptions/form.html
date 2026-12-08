@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Edit Prescription') if mode == 'edit' else t('New Prescription') }}{% endblock %}
+{% block page_title %}{{ t('Prescription Form') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">
+      {{ ico('pencil-simple') + ' ' + t('Edit Prescription') if mode == 'edit' else ico('plus') + ' ' + t('New Prescription') }}
+    </h1>
+    <p>{{ t('Fields marked with') }} <span class="req">*</span> {{ t('are required.') }}</p>
+  </div>
+  <a class="btn btn-outline" href="{{ url_for('prescriptions.list_prescriptions') }}">← {{ t('Back') }}</a>
+</div>
+
+<div class="card">
+  <form method="post" data-validate autocomplete="off">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="resident_id">{{ t('Resident') }} <span class="req">*</span></label>
+        <select id="resident_id" name="resident_id" data-required data-label="{{ t('Resident') }}">
+          <option value="">— {{ t('Select resident') }} —</option>
+          {% for r in residents %}
+            <option value="{{ r.id }}"
+              {{ 'selected' if prescription and prescription.resident_id == r.id | string }}>
+              {{ r.name }} ({{ t('Room {n}').format(n=r.room_number) }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="medicine_id">{{ t('Medicine') }} <span class="req">*</span></label>
+        <select id="medicine_id" name="medicine_id" data-required data-label="{{ t('Medicine') }}">
+          <option value="">— {{ t('Select medicine') }} —</option>
+          {% for m in medicines %}
+            <option value="{{ m.id }}"
+              {{ 'selected' if prescription and prescription.medicine_id == m.id | string }}>
+              {{ m.name }} · {{ m.dosage }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group full">
+        <label for="dosage">{{ t('Dosage Instructions') }} <span class="req">*</span></label>
+        <input type="text" id="dosage" name="dosage" maxlength="120"
+               placeholder="{{ t('e.g. 500 mg twice daily with meals') }}"
+               value="{{ prescription.dosage if prescription else '' }}"
+               data-required data-label="{{ t('Dosage') }}">
+      </div>
+
+      <div class="form-group full">
+        <label for="instructions">{{ t('Additional Notes') }}</label>
+        <textarea id="instructions" name="instructions"
+                  placeholder="{{ t('e.g. Take after food to avoid nausea.') }}">{{ prescription.instructions if prescription else '' }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="start_date">{{ t('Start Date') }} <span class="req">*</span></label>
+        <input type="date" id="start_date" name="start_date"
+               value="{{ prescription.start_date if prescription else '' }}"
+               data-required data-type="date" data-label="{{ t('Start date') }}">
+      </div>
+
+      <div class="form-group">
+        <label for="end_date">{{ t('End Date') }} <span class="req">*</span></label>
+        <input type="date" id="end_date" name="end_date"
+               value="{{ prescription.end_date if prescription else '' }}"
+               data-required data-type="date" data-after="start_date"
+               data-label="{{ t('End date') }}">
+      </div>
+    </div>
+
+    <div class="row end mt-2">
+      <a class="btn btn-outline" href="{{ url_for('prescriptions.list_prescriptions') }}">{{ t('Cancel') }}</a>
+      <button class="btn" type="submit">
+        {{ ico('floppy-disk') + ' ' + t('Save Changes') if mode == 'edit' else ico('plus') + ' ' + t('Add Prescription') }}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

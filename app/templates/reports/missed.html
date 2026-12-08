@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, empty_row %}
+{% block title %}{{ t('Missed-dose Report') }}{% endblock %}
+{% block page_title %}{{ t('Missed-dose Report') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('x-circle') }} {{ t('Missed-dose Report') }}</h1>
+    <p>{{ date_from }} → {{ date_to }} · {{ t('{n} missed dose(s)').format(n=rows|length) }}</p>
+  </div>
+  <div class="row">
+    <a class="btn btn-outline" href="{{ url_for('reports.index') }}">← {{ t('Reports') }}</a>
+    <a class="btn btn-success"
+       href="{{ url_for('reports.missed', date_from=date_from, date_to=date_to,
+                        resident_id=resident_id, export='csv') }}">
+      {{ ico('download-simple') }} {{ t('Download CSV') }}
+    </a>
+    <button class="btn btn-outline" onclick="window.print()">{{ ico('printer') }} {{ t('Print') }}</button>
+  </div>
+</div>
+
+<form class="filter-bar" method="get">
+  <div class="form-group">
+    <label for="date_from">{{ t('From') }}</label>
+    <input type="date" id="date_from" name="date_from" value="{{ date_from }}">
+  </div>
+  <div class="form-group">
+    <label for="date_to">{{ t('To') }}</label>
+    <input type="date" id="date_to" name="date_to" value="{{ date_to }}">
+  </div>
+  <div class="form-group grow">
+    <label for="resident_id">{{ t('Resident') }}</label>
+    <select id="resident_id" name="resident_id">
+      <option value="">{{ t('All residents') }}</option>
+      {% for r in residents %}
+        <option value="{{ r.id }}" {{ 'selected' if resident_id == r.id }}>
+          {{ r.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>&nbsp;</label>
+    <div class="row">
+      <button class="btn" type="submit">{{ t('Apply') }}</button>
+      <a class="btn btn-outline" href="{{ url_for('reports.missed') }}">{{ t('Reset') }}</a>
+    </div>
+  </div>
+</form>
+
+<div class="chart-grid">
+  <div class="card">
+    <div class="card-head"><h2>{{ t('Missed Doses by Reason') }}</h2></div>
+    <div class="chart-box"><canvas id="chartReasons"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>ℹ️ {{ t('About this report') }}</h2></div>
+    <p class="muted">{{ t('A missed dose is any scheduled medicine that was not given and recorded as Given. Reasons are collected from the caregiver at the time of recording, or set automatically when a dose passes its scheduled time unrecorded.') }}</p>
+    <div class="alert alert-warning">
+      <span>{{ ico('lightbulb') }}</span>
+      <span>{{ t('Reviewing repeated reasons (e.g. "refused medication") helps the doctor adjust timings or dosages.') }}</span>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-0">
+  <div class="card-head">
+    <h2>{{ t('Missed Doses') }}</h2>
+    <span class="muted">{{ t('{n} record(s)').format(n=rows|length) }}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>{{ t('Date') }}</th><th>{{ t('Time') }}</th><th>{{ t('Resident') }}</th><th>{{ t('Medicine') }}</th>
+            <th>{{ t('Reason') }}</th><th class="hide-sm">{{ t('Caregiver') }}</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="nowrap"><b>{{ r.dose_date }}</b></td>
+          <td class="nowrap muted">{{ r.scheduled_time }}</td>
+          <td>
+            <b>{{ r.resident_name }}</b>
+            <div class="muted">{{ t('Room {n}').format(n=r.room_number) }}</div>
+          </td>
+          <td>{{ r.medicine_name }}</td>
+          <td>{{ r.missed_reason or t('No reason recorded') }}</td>
+          <td class="hide-sm muted">{{ r.caregiver_name or '—' }}</td>
+        </tr>
+        {% else %}
+          {{ empty_row(6, ico('confetti'), 'No missed doses in this date range') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+window.CHART_SPECS = [
+  { kind: 'hBar', canvas: 'chartReasons',
+    labels: {{ chart.labels | tojson }},
+    data: {{ chart.data | tojson }} },
+];
+</script>
+{% endblock %}

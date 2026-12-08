@@ -1,0 +1,26 @@
+{# Reusable macros shared across pages #}
+
+{% macro status_badge(status) -%}
+  <span class="badge-pill b-{{ status }}" data-status-badge>
+    {{ t({'given': 'Given', 'missed': 'Missed',
+          'pending': 'Not yet given'}.get(status, status | capitalize)) }}
+  </span>
+{%- endmacro %}
+
+{% macro page_head(title, subtitle='', actions='') -%}
+  <div class="page-head">
+    <div>
+      <h1 style="margin:0">{{ title }}</h1>
+      {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+    </div>
+    <div class="row">{{ actions }}</div>
+  </div>
+{%- endmacro %}
+
+{% macro empty_row(colspan, icon=ico('magnifying-glass'), text='') -%}
+  <tr>
+    <td colspan="{{ colspan }}" class="empty">
+      <span class="big">{{ icon }}</span>{{ t(text or 'No records found') }}
+    </td>
+  </tr>
+{%- endmacro %}

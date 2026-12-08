@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_row %}
+{% block title %}{{ t('Inventory') }}{% endblock %}
+{% block page_title %}{{ t('Medicine Inventory') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('package') }} {{ t('Medicine Inventory') }}</h1>
+    <p>{{ t('How much medicine is left, what is running low and what expires soon.') }}</p>
+  </div>
+  <div class="row">
+    <a class="btn btn-outline" href="{{ url_for('reports.stock') }}">{{ ico('chart-line-up') }} {{ t('Stock report') }}</a>
+    <a class="btn btn-outline" href="{{ url_for('inventory.transactions') }}">{{ ico('receipt') }} {{ t('Transaction log') }}</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat s-blue">
+    <div class="label">{{ t('Medicines in stock') }}</div>
+    <div class="value">{{ stats.total_medicines }}</div>
+  </div>
+  <div class="stat s-blue">
+    <div class="label">{{ t('Total units on shelf') }}</div>
+    <div class="value">{{ stats.total_units }}</div>
+  </div>
+  <div class="stat s-amber">
+    <div class="label">{{ ico('warning') }} {{ t('Running Low') }}</div>
+    <div class="value">{{ stats.low }}</div>
+    <div class="sub">{{ t('Need to buy more') }}</div>
+  </div>
+  <div class="stat s-red">
+    <div class="label">{{ ico('stop-circle') }} {{ t('Expired') }}</div>
+    <div class="value">{{ stats.expired }}</div>
+    <div class="sub">{{ t('Do not use these') }}</div>
+  </div>
+</div>
+
+{# ================================================== adjust stock #}
+{% if role in ('admin', 'doctor') %}
+<div class="card" id="adjustCard">
+  <div class="card-head"><h2>{{ ico('pencil-simple') }} {{ t('Adjust Stock') }}</h2></div>
+  <form method="post" action="{{ url_for('inventory.adjust') }}" data-validate>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="medicine_id">{{ t('Medicine') }} <span class="req">*</span></label>
+        <select id="medicine_id" name="medicine_id" data-required data-label="{{ t('Medicine') }}">
+          <option value="">— {{ t('Select') }} —</option>
+          {% for m in medicines %}
+            <option value="{{ m.id }}">{{ m.name }} ({{ t('stock {n}').format(n=m.stock_quantity) }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="change">{{ t('Quantity Change') }} <span class="req">*</span></label>
+        <input type="number" id="change" name="change"
+               placeholder="{{ t('+10 to add, -5 to remove') }}"
+               data-required data-label="{{ t('Quantity change') }}">
+        <span class="hint">{{ t('Use a negative number to remove units.') }}</span>
+      </div>
+      <div class="form-group">
+        <label for="reason">{{ t('Reason') }} <span class="req">*</span></label>
+        <input type="text" id="reason" name="reason" maxlength="120"
+               placeholder="{{ t('e.g. Supplier delivery received') }}"
+               data-required data-label="{{ t('Reason') }}">
+      </div>
+    </div>
+    <div class="row end mt-2">
+      <button class="btn" type="submit">{{ ico('floppy-disk') }} {{ t('Save Adjustment') }}</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{# ================================================== filters #}
+<form class="filter-bar" method="get">
+  <div class="form-group grow">
+    <label for="q">{{ t('Search') }}</label>
+    <input type="text" id="q" name="q" value="{{ q }}"
+           placeholder="{{ t('Search medicine…') }}"
+           data-live-search autocomplete="off">
+  </div>
+  <div class="form-group">
+    <label for="filter">{{ t('Show') }}</label>
+    <select id="filter" name="filter" onchange="this.form.submit()">
+      <option value="all" {{ 'selected' if filter == 'all' }}>{{ t('All medicines') }}</option>
+      <option value="low" {{ 'selected' if filter == 'low' }}>{{ t('Running Low') }}</option>
+      <option value="expired" {{ 'selected' if filter == 'expired' }}>{{ t('Expired') }}</option>
+      <option value="ok" {{ 'selected' if filter == 'ok' }}>{{ t('Healthy only') }}</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label>&nbsp;</label>
+    <a class="btn btn-outline" href="{{ url_for('inventory.overview') }}">{{ t('Clear') }}</a>
+  </div>
+</form>
+
+{# ================================================== stock table #}
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t('Medicine') }}</th>
+          <th class="hide-sm">{{ t('Type') }}</th>
+          <th>{{ t('Stock') }}</th>
+          <th>{{ t('Buy-more level') }}</th>
+          <th class="hide-sm">{{ t('Status') }}</th>
+          <th>{{ t('Expiry') }}</th>
+          <th class="hide-sm">{{ t('Last Movement') }}</th>
+          <th>{{ t('Actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in medicines %}
+        <tr>
+          <td>
+            <b>{{ m.name }}</b>
+            <div class="muted">{{ m.dosage }}</div>
+          </td>
+          <td class="hide-sm"><span class="badge-pill b-info">{{ t(m.type) }}</span></td>
+          <td>
+            <b style="font-size:1.1rem">{{ m.stock_quantity }}</b> {{ t('units') }}
+          </td>
+          <td class="muted">{{ m.reorder_level }}</td>
+          <td class="hide-sm">
+            {% if m.is_low %}<span class="badge-pill b-pending">{{ t('LOW') }}</span>
+            {% elif m.is_expired %}<span class="badge-pill b-missed">{{ t('EXPIRED') }}</span>
+            {% else %}<span class="badge-pill b-given">{{ t('HEALTHY') }}</span>{% endif %}
+          </td>
+          <td class="nowrap">
+            {{ m.expiry_date }}
+            {% if m.is_expired %}
+              <br><span class="badge-pill b-missed">{{ t('EXPIRED') }}</span>
+            {% endif %}
+          </td>
+          <td class="hide-sm muted">
+            {% if recent %}
+              {% set tx = recent | selectattr('medicine_id', 'equalto', m.id) | list | first %}
+              {{ ('+' ~ tx.change ~ ' · ' ~ tx.reason) if tx else '—' }}
+            {% else %}—{% endif %}
+          </td>
+          <td class="nowrap">
+            {% if role in ('admin', 'doctor') %}
+              <button class="btn btn-outline btn-sm"
+                      onclick="fillAdjust({{ m.id }}, '{{ m.name }}')">
+                {{ t('Adjust') }}
+              </button>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+          {{ empty_row(8, ico('package'), 'No medicines found') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# ================================================== recent activity #}
+<div class="card mb-0">
+  <div class="card-head">
+    <h2>{{ ico('receipt') }} {{ t('Recent Stock Movements') }}</h2>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('inventory.transactions') }}">{{ t('View all →') }}</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>{{ t('When') }}</th><th>{{ t('Medicine') }}</th><th>{{ t('Change') }}</th>
+            <th>{{ t('Reason') }}</th><th class="hide-sm">{{ t('By') }}</th></tr>
+      </thead>
+      <tbody>
+        {% for tx in recent %}
+        <tr>
+          <td class="nowrap muted">{{ tx.created_at }}</td>
+          <td><b>{{ tx.medicine_name }}</b></td>
+          <td>
+            <span class="badge-pill {{ 'b-given' if tx.change > 0 else 'b-missed' }}">
+              {{ '%+d' % tx.change }}
+            </span>
+          </td>
+          <td>{{ tx.reason }}</td>
+          <td class="hide-sm muted">{{ tx.changed_by_name or t('System') }}</td>
+        </tr>
+        {% else %}
+          {{ empty_row(5, ico('receipt'), 'No stock movements recorded yet') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

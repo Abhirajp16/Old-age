@@ -1,0 +1,484 @@
+/* ============================================================
+   Vendor fonts - Nunito (text) + Phosphor Duotone (icons)
+   Downloaded once, served from /static so the app works offline.
+   ============================================================ */
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/nunito-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/nunito-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/nunito-600-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/nunito-600-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/nunito-700-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/nunito-700-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('../fonts/nunito-800-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('../fonts/nunito-800-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Phosphor-Duotone';
+  src: url('../fonts/Phosphor-Duotone.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+.ph-duotone {
+  font-family: "Phosphor-Duotone" !important;
+  speak: never;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ph-duotone.ph-alarm:before {
+  content: "\e006";
+  opacity: 0.2;
+}
+.ph-duotone.ph-alarm:after {
+  content: "\e007";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-arrows-clockwise:before {
+  content: "\e094";
+  opacity: 0.2;
+}
+.ph-duotone.ph-arrows-clockwise:after {
+  content: "\e095";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-bell:before {
+  content: "\e0ce";
+  opacity: 0.2;
+}
+.ph-duotone.ph-bell:after {
+  content: "\e0cf";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-calendar-blank:before {
+  content: "\e10a";
+  opacity: 0.2;
+}
+.ph-duotone.ph-calendar-blank:after {
+  content: "\e10b";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-calendar-dots:before {
+  content: "\e7b4";
+  opacity: 0.2;
+}
+.ph-duotone.ph-calendar-dots:after {
+  content: "\e7b5";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-chart-bar:before {
+  content: "\e150";
+  opacity: 0.2;
+}
+.ph-duotone.ph-chart-bar:after {
+  content: "\e151";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-chart-line-up:before {
+  content: "\e156";
+  opacity: 0.2;
+}
+.ph-duotone.ph-chart-line-up:after {
+  content: "\e157";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-check:before {
+  content: "\e182";
+  opacity: 0.2;
+}
+.ph-duotone.ph-check:after {
+  content: "\e183";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-check-circle:before {
+  content: "\e184";
+  opacity: 0.2;
+}
+.ph-duotone.ph-check-circle:after {
+  content: "\e185";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-clipboard-text:before {
+  content: "\e198";
+  opacity: 0.2;
+}
+.ph-duotone.ph-clipboard-text:after {
+  content: "\e199";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-clock-counter-clockwise:before {
+  content: "\e1a0";
+  opacity: 0.2;
+}
+.ph-duotone.ph-clock-counter-clockwise:after {
+  content: "\e1a1";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-confetti:before {
+  content: "\e81a";
+  opacity: 0.2;
+}
+.ph-duotone.ph-confetti:after {
+  content: "\e81b";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-download-simple:before {
+  content: "\e20c";
+  opacity: 0.2;
+}
+.ph-duotone.ph-download-simple:after {
+  content: "\e20d";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-fast-forward:before {
+  content: "\e6a6";
+  opacity: 0.2;
+}
+.ph-duotone.ph-fast-forward:after {
+  content: "\e6a7";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-first-aid-kit:before {
+  content: "\e570";
+  opacity: 0.2;
+}
+.ph-duotone.ph-first-aid-kit:after {
+  content: "\e571";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-floppy-disk:before {
+  content: "\e248";
+  opacity: 0.2;
+}
+.ph-duotone.ph-floppy-disk:after {
+  content: "\e249";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-folder-open:before {
+  content: "\e256";
+  opacity: 0.2;
+}
+.ph-duotone.ph-folder-open:after {
+  content: "\e257";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-gear:before {
+  content: "\e270";
+  opacity: 0.2;
+}
+.ph-duotone.ph-gear:after {
+  content: "\e271";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-graduation-cap:before {
+  content: "\e62c";
+  opacity: 0.2;
+}
+.ph-duotone.ph-graduation-cap:after {
+  content: "\e62d";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-hourglass:before {
+  content: "\e2b2";
+  opacity: 0.2;
+}
+.ph-duotone.ph-hourglass:after {
+  content: "\e2b3";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-lightbulb:before {
+  content: "\e2dc";
+  opacity: 0.2;
+}
+.ph-duotone.ph-lightbulb:after {
+  content: "\e2dd";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-list:before {
+  content: "\e2f0";
+  opacity: 0.2;
+}
+.ph-duotone.ph-list:after {
+  content: "\e2f1";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-magnifying-glass:before {
+  content: "\e30c";
+  opacity: 0.2;
+}
+.ph-duotone.ph-magnifying-glass:after {
+  content: "\e30d";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-minus:before {
+  content: "\e32a";
+  opacity: 0.2;
+}
+.ph-duotone.ph-minus:after {
+  content: "\e32b";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-moon:before {
+  content: "\e330";
+  opacity: 0.2;
+}
+.ph-duotone.ph-moon:after {
+  content: "\e331";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-package:before {
+  content: "\e390";
+  opacity: 0.2;
+}
+.ph-duotone.ph-package:after {
+  content: "\e391";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-pencil-simple:before {
+  content: "\e3b4";
+  opacity: 0.2;
+}
+.ph-duotone.ph-pencil-simple:after {
+  content: "\e3b5";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-pill:before {
+  content: "\e700";
+  opacity: 0.2;
+}
+.ph-duotone.ph-pill:after {
+  content: "\e701";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-plus:before {
+  content: "\e3d4";
+  opacity: 0.2;
+}
+.ph-duotone.ph-plus:after {
+  content: "\e3d5";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-printer:before {
+  content: "\e3dc";
+  opacity: 0.2;
+}
+.ph-duotone.ph-printer:after {
+  content: "\e3dd";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-receipt:before {
+  content: "\e3ec";
+  opacity: 0.2;
+}
+.ph-duotone.ph-receipt:after {
+  content: "\e3f1";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-scroll:before {
+  content: "\eb7a";
+  opacity: 0.2;
+}
+.ph-duotone.ph-scroll:after {
+  content: "\eb7b";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-sign-out:before {
+  content: "\e42a";
+  opacity: 0.2;
+}
+.ph-duotone.ph-sign-out:after {
+  content: "\e42b";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-squares-four:before {
+  content: "\e464";
+  opacity: 0.2;
+}
+.ph-duotone.ph-squares-four:after {
+  content: "\e465";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-stethoscope:before {
+  content: "\e7ea";
+  opacity: 0.2;
+}
+.ph-duotone.ph-stethoscope:after {
+  content: "\e7eb";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-stop-circle:before {
+  content: "\e46e";
+  opacity: 0.2;
+}
+.ph-duotone.ph-stop-circle:after {
+  content: "\e46f";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-sun:before {
+  content: "\e472";
+  opacity: 0.2;
+}
+.ph-duotone.ph-sun:after {
+  content: "\e473";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-trash:before {
+  content: "\e4a6";
+  opacity: 0.2;
+}
+.ph-duotone.ph-trash:after {
+  content: "\e4a7";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-user:before {
+  content: "\e4c2";
+  opacity: 0.2;
+}
+.ph-duotone.ph-user:after {
+  content: "\e4c3";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-users-three:before {
+  content: "\e68e";
+  opacity: 0.2;
+}
+.ph-duotone.ph-users-three:after {
+  content: "\e68f";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-warning:before {
+  content: "\e4e0";
+  opacity: 0.2;
+}
+.ph-duotone.ph-warning:after {
+  content: "\e4e1";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-x:before {
+  content: "\e4f6";
+  opacity: 0.2;
+}
+.ph-duotone.ph-x:after {
+  content: "\e4f7";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-x-circle:before {
+  content: "\e4f8";
+  opacity: 0.2;
+}
+.ph-duotone.ph-x-circle:after {
+  content: "\e4f9";
+  margin-left: -1em;
+}
+

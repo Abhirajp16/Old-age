@@ -1,0 +1,16 @@
+# Local database and backups (recreated automatically on first run)
+medication.db
+medication-backup-*.db
+
+# Secret key — never commit
+.secret_key
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db

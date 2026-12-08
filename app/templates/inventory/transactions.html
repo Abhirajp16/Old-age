@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_row %}
+{% block title %}{{ t('Stock Transactions') }}{% endblock %}
+{% block page_title %}{{ t('Stock Transactions') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('receipt') }} {{ t('Stock Transaction Log') }}</h1>
+    <p>{{ t('{n} movement(s) recorded — every stock change is saved.').format(n=rows|length) }}</p>
+  </div>
+  <a class="btn btn-outline" href="{{ url_for('inventory.overview') }}">← {{ t('Inventory') }}</a>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>{{ t('When') }}</th><th>{{ t('Medicine') }}</th><th>{{ t('Change') }}</th>
+            <th>{{ t('Reason') }}</th><th>{{ t('Changed by') }}</th></tr>
+      </thead>
+      <tbody>
+        {% for tx in rows %}
+        <tr>
+          <td class="nowrap muted">{{ tx.created_at }}</td>
+          <td><b>{{ tx.medicine_name }}</b></td>
+          <td>
+            <span class="badge-pill {{ 'b-given' if tx.change > 0 else 'b-missed' }}">
+              {{ '%+d' % tx.change }}
+            </span>
+          </td>
+          <td>{{ tx.reason }}</td>
+          <td class="muted">{{ tx.changed_by_name or t('System') }}</td>
+        </tr>
+        {% else %}
+          {{ empty_row(5, ico('receipt'), 'No transactions yet') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

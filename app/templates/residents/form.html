@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Edit Resident') if mode == 'edit' else t('Add Resident') }}{% endblock %}
+{% block page_title %}{{ t('Resident Form') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">
+      {{ ico('pencil-simple') + ' ' + t('Edit Resident') if mode == 'edit' else ico('plus') + ' ' + t('Add Resident') }}
+    </h1>
+    <p>{{ t('Fields marked with') }} <span class="req">*</span> {{ t('are required.') }}</p>
+  </div>
+  <a class="btn btn-outline" href="{{ url_for('residents.list_residents') }}">← {{ t('Back to list') }}</a>
+</div>
+
+<div class="card">
+  <form method="post" data-validate autocomplete="off">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="name">{{ t('Full Name') }} <span class="req">*</span></label>
+        <input type="text" id="name" name="name" maxlength="80"
+               placeholder="{{ t('e.g. Margaret Thompson') }}"
+               value="{{ resident.name if resident else '' }}"
+               data-required data-label="{{ t('Full name') }}">
+      </div>
+
+      <div class="form-group">
+        <label for="age">{{ t('Age') }} <span class="req">*</span></label>
+        <input type="number" id="age" name="age" min="1" max="130"
+               placeholder="{{ t('e.g. 82') }}"
+               value="{{ resident.age if resident else '' }}"
+               data-required data-type="number" data-min="1" data-label="{{ t('Age') }}">
+      </div>
+
+      <div class="form-group">
+        <label for="gender">{{ t('Gender') }}</label>
+        <select id="gender" name="gender">
+          {% for g in ['Female', 'Male', 'Not specified'] %}
+            <option value="{{ g }}"
+              {{ 'selected' if resident and resident.gender == g }}>
+              {{ t(g) }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="room_number">{{ t('Room Number') }} <span class="req">*</span></label>
+        <input type="text" id="room_number" name="room_number" maxlength="20"
+               placeholder="{{ t('e.g. A-101') }}"
+               value="{{ resident.room_number if resident else '' }}"
+               data-required data-label="{{ t('Room number') }}">
+      </div>
+
+      <div class="form-group full">
+        <label for="medical_info">{{ t('Medical Information') }}</label>
+        <textarea id="medical_info" name="medical_info"
+                  placeholder="{{ t('Conditions, diet notes, mobility, daily checks…') }}">{{ resident.medical_info if resident else '' }}</textarea>
+        <span class="hint">{{ t('Visible to doctors and admins only.') }}</span>
+      </div>
+
+      <div class="form-group full">
+        <label for="allergies">{{ t('Allergies') }}</label>
+        <input type="text" id="allergies" name="allergies" maxlength="200"
+               placeholder="{{ t("e.g. Penicillin, sulfa drugs — or 'None known'") }}"
+               value="{{ resident.allergies if resident else '' }}">
+        <span class="hint">{{ t('Shown as a red warning wherever the resident appears.') }}</span>
+      </div>
+
+      <div class="form-group">
+        <label for="emergency_contact_name">{{ t('Emergency Contact Name') }}</label>
+        <input type="text" id="emergency_contact_name"
+               name="emergency_contact_name" maxlength="80"
+               placeholder="{{ t('e.g. David Thompson') }}"
+               value="{{ resident.emergency_contact_name if resident else '' }}">
+      </div>
+
+      <div class="form-group">
+        <label for="emergency_contact_phone">{{ t('Emergency Contact Phone') }}</label>
+        <input type="text" id="emergency_contact_phone"
+               name="emergency_contact_phone" maxlength="20"
+               placeholder="{{ t('e.g. 9110001100') }}"
+               value="{{ resident.emergency_contact_phone if resident else '' }}">
+      </div>
+    </div>
+
+    <div class="row end mt-2">
+      <a class="btn btn-outline" href="{{ url_for('residents.list_residents') }}">{{ t('Cancel') }}</a>
+      <button class="btn" type="submit">
+        {{ ico('floppy-disk') + ' ' + t('Save Changes') if mode == 'edit' else ico('plus') + ' ' + t('Add Resident') }}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_row %}
+{% block title %}{{ t('Prescriptions') }}{% endblock %}
+{% block page_title %}{{ t('Prescriptions') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('clipboard-text') }} {{ t('Prescriptions') }}</h1>
+    <p>{{ t('{n} prescription(s) in view').format(n=rows|length) }}</p>
+  </div>
+  <div class="row">
+    <a class="btn btn-outline" href="{{ url_for('residents.list_residents') }}">{{ ico('users-three') }} {{ t('Residents') }}</a>
+    <a class="btn" href="{{ url_for('prescriptions.add_prescription') }}">{{ ico('plus') }} {{ t('New Prescription') }}</a>
+  </div>
+</div>
+
+<form class="filter-bar" method="get">
+  <div class="form-group grow">
+    <label for="q">{{ t('Search') }}</label>
+    <input type="text" id="q" name="q" value="{{ q }}"
+           placeholder="{{ t('Search resident, medicine or dosage…') }}"
+           data-live-search autocomplete="off">
+  </div>
+  <div class="form-group">
+    <label for="active">{{ t('Show') }}</label>
+    <select id="active" name="active" onchange="this.form.submit()">
+      <option value="1" {{ 'selected' if active_only }}>{{ t('Active today only') }}</option>
+      <option value="0" {{ 'selected' if not active_only }}>{{ t('All prescriptions') }}</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label>&nbsp;</label>
+    <div class="row">
+      <button class="btn" type="submit">{{ ico('magnifying-glass') }} {{ t('Search') }}</button>
+      <a class="btn btn-outline" href="{{ url_for('prescriptions.list_prescriptions') }}">{{ t('Clear') }}</a>
+    </div>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t('Resident') }}</th>
+          <th>{{ t('Medicine') }}</th>
+          <th>{{ t('Dosage') }}</th>
+          <th class="hide-sm">{{ t('Instructions') }}</th>
+          <th class="hide-sm">{{ t('Period') }}</th>
+          <th class="hide-sm">{{ t('Prescribed by') }}</th>
+          <th>{{ t('Actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in rows %}
+        <tr>
+          <td>
+            <a href="{{ url_for('residents.view_resident', rid=p.resident_id) }}">
+              <b>{{ p.resident_name }}</b>
+            </a>
+            <div class="muted">{{ t('Room {n}').format(n=p.room_number) }}</div>
+          </td>
+          <td>
+            {{ p.medicine_name }}
+            <span class="muted">({{ p.med_dosage }})</span>
+            <div class="muted" style="font-size:.8rem">{{ t(p.type) }}</div>
+          </td>
+          <td>{{ p.dosage }}</td>
+          <td class="hide-sm muted">{{ p.instructions or '—' }}</td>
+          <td class="hide-sm muted nowrap">{{ p.start_date }} → {{ p.end_date }}</td>
+          <td class="hide-sm muted">{{ p.doctor_name }}</td>
+          <td class="nowrap">
+            <a class="btn btn-outline btn-sm"
+               href="{{ url_for('prescriptions.edit_prescription', pid=p.id) }}">{{ t('Edit') }}</a>
+            <button class="btn btn-danger btn-sm"
+                    onclick="confirmDelete('{{ t('Delete this prescription for {name}?').format(name=p.resident_name) }}',
+                            '{{ url_for('prescriptions.delete_prescription', pid=p.id) }}')">
+              {{ t('Delete') }}
+            </button>
+          </td>
+        </tr>
+        {% else %}
+          {{ empty_row(7, ico('clipboard-text'), 'No prescriptions found') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

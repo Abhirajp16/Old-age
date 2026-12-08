@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Reminders') }}{% endblock %}
+{% block page_title %}{{ t('Reminders & Alerts') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('bell') }} {{ t('Reminders & Alerts') }}</h1>
+    <p>{{ t('Doses coming up, doses missed, and medicines running low or expired.') }}</p>
+  </div>
+  <div class="row">
+    <a class="btn btn-outline" href="javascript:location.reload()">{{ ico('arrows-clockwise') }} {{ t('Refresh') }}</a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat s-amber">
+    <div class="label">{{ ico('hourglass') }} {{ t('Doses Left Today') }}</div>
+    <div class="value">{{ upcoming|length }}</div>
+    <div class="sub">{{ t('Still to give') }}</div>
+  </div>
+  <div class="stat s-red">
+    <div class="label">{{ ico('x-circle') }} {{ t('Missed (7 days)') }}</div>
+    <div class="value">{{ missed|length }}</div>
+    <div class="sub">{{ t('Need review') }}</div>
+  </div>
+  <div class="stat s-amber">
+    <div class="label">{{ ico('package') }} {{ t('Running Low') }}</div>
+    <div class="value">{{ low_stock|length }}</div>
+    <div class="sub">{{ t('Need to buy more') }}</div>
+  </div>
+  <div class="stat s-red">
+    <div class="label">{{ ico('stop-circle') }} {{ t('Expired') }}</div>
+    <div class="value">{{ expired|length }}</div>
+    <div class="sub">{{ t('Do not use these') }}</div>
+  </div>
+  <div class="stat s-blue">
+    <div class="label">{{ ico('alarm') }} {{ t('Expiring Soon') }}</div>
+    <div class="value">{{ expiring_soon|length }}</div>
+    <div class="sub">{{ t('Within 30 days') }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  {# ================================================= upcoming #}
+  <div class="card">
+    <div class="card-head">
+      <h2>{{ ico('hourglass') }} {{ t('Doses Left Today') }}</h2>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('schedules.list_schedules', view='today') }}">{{ t('Open schedule') }}</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>{{ t('When') }}</th><th>{{ t('Resident') }}</th><th>{{ t('Medicine') }}</th></tr>
+        </thead>
+        <tbody>
+          {% for d in upcoming %}
+          <tr>
+            <td class="nowrap">
+              <b>{{ d.dose_date }}</b>
+              <div class="muted">{{ d.scheduled_time }} · {{ t(d.slot_label) }}</div>
+            </td>
+            <td>
+              <b>{{ d.resident_name }}</b>
+              <div class="muted">{{ t('Room {n}').format(n=d.room_number) }}</div>
+            </td>
+            <td>{{ d.medicine_name }} <span class="muted">({{ d.dosage }})</span></td>
+          </tr>
+          {% else %}
+            <tr><td colspan="3" class="empty"><span class="big">{{ ico('confetti') }}</span>
+              {{ t('Nothing left to give right now') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {# ================================================= missed #}
+  <div class="card">
+    <div class="card-head">
+      <h2>{{ ico('x-circle') }} {{ t('Missed-dose Alerts') }}</h2>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('reports.missed') }}">{{ t('Full report') }}</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>{{ t('When') }}</th><th>{{ t('Resident') }}</th><th>{{ t('Medicine') }}</th><th>{{ t('Reason') }}</th></tr>
+        </thead>
+        <tbody>
+          {% for d in missed %}
+          <tr>
+            <td class="nowrap">
+              <b>{{ d.dose_date }}</b>
+              <div class="muted">{{ d.scheduled_time }} · {{ t(d.slot_label) }}</div>
+            </td>
+            <td>
+              <b>{{ d.resident_name }}</b>
+              <div class="muted">{{ t('Room {n}').format(n=d.room_number) }}</div>
+            </td>
+            <td>{{ d.medicine_name }}</td>
+            <td class="muted">{{ d.missed_reason or '—' }}</td>
+          </tr>
+          {% else %}
+            <tr><td colspan="4" class="empty"><span class="big">{{ ico('confetti') }}</span>
+              {{ t('No doses missed in the last 7 days') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{# ================================================= inventory alerts #}
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head">
+      <h2>{{ ico('package') }} {{ t('Low-stock Alerts') }}</h2>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('inventory.overview', filter='low') }}">{{ t('Inventory') }}</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>{{ t('Medicine') }}</th><th>{{ t('Stock') }}</th><th>{{ t('Buy-more level') }}</th><th></th></tr></thead>
+        <tbody>
+          {% for m in low_stock %}
+          <tr>
+            <td><b>{{ m.name }}</b></td>
+            <td>
+              <span class="badge-pill b-pending">{{ t('{n} left').format(n=m.stock_quantity) }}</span>
+            </td>
+            <td class="muted">{{ m.reorder_level }}</td>
+            <td>
+              <a class="btn btn-outline btn-sm"
+                 href="{{ url_for('inventory.overview') }}">{{ t('Buy more') }}</a>
+            </td>
+          </tr>
+          {% else %}
+            <tr><td colspan="4" class="empty"><span class="big">{{ ico('check-circle') }}</span>
+              {{ t('All medicines have enough stock') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>{{ ico('stop-circle') }} {{ t('Expired Medicines') }}</h2>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('medicines.list_medicines', status='expired') }}">{{ t('Medicines') }}</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>{{ t('Medicine') }}</th><th>{{ t('Expired on') }}</th><th>{{ t('Stock') }}</th></tr></thead>
+        <tbody>
+          {% for m in expired %}
+          <tr>
+            <td><b>{{ m.name }}</b></td>
+            <td><span class="badge-pill b-missed">{{ m.expiry_date }}</span></td>
+            <td class="muted">{{ t('{n} units').format(n=m.stock_quantity) }}</td>
+          </tr>
+          {% else %}
+            <tr><td colspan="3" class="empty"><span class="big">{{ ico('check-circle') }}</span>
+              {{ t('No expired medicines') }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if expiring_soon %}
+      <div class="alert alert-info mt-2">
+        <span>{{ ico('alarm') }}</span>
+        <span><b>{{ t('{n} medicine(s) expire within 30 days:').format(n=expiring_soon|length) }}</b>
+          {% for m in expiring_soon[:5] %}
+            {{ m.name }} ({{ m.expiry_date }}){% if not loop.last %}, {% endif %}
+          {% endfor %}
+        </span>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

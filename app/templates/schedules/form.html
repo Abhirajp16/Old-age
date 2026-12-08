@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ t('Create Schedule') }}{% endblock %}
+{% block page_title %}{{ t('Create Schedule') }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ ico('plus') }} {{ t('Create Medication Schedule') }}</h1>
+    <p>{{ t('Choose a resident, medicine, time slot and start date.') }}</p>
+  </div>
+  <a class="btn btn-outline" href="{{ url_for('schedules.list_schedules') }}">← {{ t('Back') }}</a>
+</div>
+
+<div class="card">
+  <form method="post" data-validate autocomplete="off">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="resident_id">{{ t('Resident') }} <span class="req">*</span></label>
+        <select id="resident_id" name="resident_id" data-required data-label="{{ t('Resident') }}">
+          <option value="">— {{ t('Select resident') }} —</option>
+          {% for r in residents %}
+            <option value="{{ r.id }}"
+              {{ 'selected' if schedule and schedule.resident_id == r.id | string }}>
+              {{ r.name }} ({{ t('Room {n}').format(n=r.room_number) }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="medicine_id">{{ t('Medicine') }} <span class="req">*</span></label>
+        <select id="medicine_id" name="medicine_id" data-required data-label="{{ t('Medicine') }}">
+          <option value="">— {{ t('Select medicine') }} —</option>
+          {% for m in medicines %}
+            <option value="{{ m.id }}"
+              {{ 'selected' if schedule and schedule.medicine_id == m.id | string }}>
+              {{ m.name }} · {{ m.dosage }} ({{ t('stock {n}').format(n=m.stock_quantity) }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="time_slot">{{ t('Time Slot') }} <span class="req">*</span></label>
+        <select id="time_slot" name="time_slot" data-required data-label="{{ t('Time slot') }}">
+          <option value="">— {{ t('Select slot') }} —</option>
+          {% for key, label in slot_labels.items() %}
+            <option value="{{ key }}"
+              {{ 'selected' if schedule and schedule.time_slot == key }}>
+              {{ t(label) }} ({{ slot_times[key] }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="scheduled_time">{{ t('Exact Time') }} <span class="req">*</span></label>
+        <input type="time" id="scheduled_time" name="scheduled_time"
+               value="{{ schedule.scheduled_time if schedule else '08:00' }}"
+               data-required data-label="{{ t('Scheduled time') }}">
+        <span class="hint">{{ t('When the caregiver should give this dose.') }}</span>
+      </div>
+
+      <div class="form-group">
+        <label for="start_date">{{ t('Start Date') }} <span class="req">*</span></label>
+        <input type="date" id="start_date" name="start_date"
+               value="{{ schedule.start_date if schedule else '' }}"
+               data-required data-type="date" data-label="{{ t('Start date') }}">
+      </div>
+
+      <div class="form-group">
+        <label for="end_date">{{ t('End Date') }}</label>
+        <input type="date" id="end_date" name="end_date"
+               value="{{ schedule.end_date if schedule else '' }}"
+               data-type="date" data-after="start_date">
+        <span class="hint">{{ t('Leave empty for an open-ended schedule.') }}</span>
+      </div>
+    </div>
+
+    <div class="alert alert-info mt-2">
+      <span>{{ ico('lightbulb') }}</span>
+      <span>{{ t('Once saved, a dose row is generated automatically for every day the schedule is active. Caregivers can then mark each dose as given or missed.') }}</span>
+    </div>
+
+    <div class="row end">
+      <a class="btn btn-outline" href="{{ url_for('schedules.list_schedules') }}">{{ t('Cancel') }}</a>
+      <button class="btn" type="submit">{{ ico('plus') }} {{ t('Create Schedule') }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

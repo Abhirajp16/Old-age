@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, empty_row %}
+{% block title %}{{ t("Today's Overview") }}{% endblock %}
+{% block page_title %}{{ t("Today's Overview") }}{% endblock %}
+
+{% block content %}
+<!-- ==================================================== hero header -->
+<section class="hero">
+  <div class="hero-copy">
+    <span class="hero-kicker">{{ ico('first-aid-kit') }} {{ t("Today's Overview") }}</span>
+    <h1>{{ t('Hello') }}, {{ (current_full_name.split(' ')[0] if current_full_name else '') or t('there') }}</h1>
+    <p>{{ t('Hello {name} — here is what needs doing today').format(name=current_full_name) }} · {{ today }}</p>
+    <div class="row hero-actions">
+      <a class="btn btn-hero" href="{{ url_for('schedules.list_schedules', view='today') }}">{{ t("See today's schedule") }}</a>
+    </div>
+  </div>
+  <aside class="hero-aside">
+    <div class="hero-big">{{ kpis.pending }}</div>
+    <div class="hero-note">{{ ico('hourglass') }} {{ t('doses still to give today') }}</div>
+    <a class="hero-note" href="{{ url_for('notifications.page') }}">{{ ico('bell') }} {{ t('Open reminders →') }}</a>
+  </aside>
+</section>
+
+<!-- ======================================================= KPI strip -->
+<section class="kpi-strip" aria-label="{{ t('Key numbers') }}">
+  <div class="kpi k-blue">
+    <span class="kpi-ico">{{ ico('users-three') }}</span>
+    <span class="kpi-txt"><b>{{ kpis.assigned }}</b><span>{{ t('My Residents') }}</span></span>
+  </div>
+  <div class="kpi">
+    <span class="kpi-ico">{{ ico('calendar-blank') }}</span>
+    <span class="kpi-txt"><b>{{ kpis.today_total }}</b><span>{{ t('Doses Today') }}</span></span>
+  </div>
+  <div class="kpi k-green">
+    <span class="kpi-ico">{{ ico('check-circle') }}</span>
+    <span class="kpi-txt"><b>{{ kpis.given }}</b><span>{{ t('Given') }}</span></span>
+  </div>
+  <div class="kpi k-amber">
+    <span class="kpi-ico">{{ ico('hourglass') }}</span>
+    <span class="kpi-txt"><b>{{ kpis.pending }}</b><span>{{ t('Not Given Yet') }}</span></span>
+  </div>
+  <div class="kpi k-red">
+    <span class="kpi-ico">{{ ico('x-circle') }}</span>
+    <span class="kpi-txt"><b>{{ kpis.missed }}</b><span>{{ t('Missed') }}</span></span>
+  </div>
+</section>
+
+<div class="chart-grid">
+  <div class="card">
+    <div class="card-head"><h2>{{ t("Today's Progress") }}</h2></div>
+    <div class="chart-box sm"><canvas id="chartDoseStatus"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>{{ ico('users-three') }} {{ t('My Residents') }}</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>{{ t('Name') }}</th><th>{{ t('Room') }}</th><th class="hide-sm">{{ t('Allergies') }}</th><th></th></tr></thead>
+        <tbody>
+          {% for r in assigned %}
+          <tr>
+            <td><b>{{ r.name }}</b> <span class="muted">({{ r.age }})</span></td>
+            <td>{{ r.room_number }}</td>
+            <td class="hide-sm">
+              {% if r.allergies and r.allergies != 'None known' %}
+                <span class="allergy">{{ ico('warning') }} {{ r.allergies }}</span>
+              {% else %}
+                <span class="muted">{{ t('None') }}</span>
+              {% endif %}
+            </td>
+            <td class="nowrap">
+              <a class="btn btn-outline btn-sm"
+                 href="{{ url_for('residents.view_resident', rid=r.id) }}">{{ t('View') }}</a>
+            </td>
+          </tr>
+          {% else %}
+            {{ empty_row(4, ico('users-three'), 'No residents assigned yet') }}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================ today's doses -->
+<div class="card">
+  <div class="card-head">
+    <h2>{{ ico('pill') }} {{ t('What To Give Today') }}</h2>
+    <div class="row">
+      <span class="badge-pill b-pending">{{ t('{n} not given yet').format(n=kpis.pending) }}</span>
+      <span class="badge-pill b-given">{{ t('{n} given').format(n=kpis.given) }}</span>
+      <span class="badge-pill b-missed">{{ t('{n} missed').format(n=kpis.missed) }}</span>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t('Time') }}</th><th>{{ t('Resident') }}</th><th>{{ t('Medicine') }}</th>
+          <th class="hide-sm">{{ t('Dosage') }}</th><th>{{ t('Status') }}</th><th>{{ t('Action') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in doses %}
+        <tr data-dose-row>
+          <td class="nowrap">
+            <b>{{ d.scheduled_time }}</b>
+            <div class="muted">{{ t(slot_labels.get(d.time_slot, d.time_slot)) }}</div>
+          </td>
+          <td>
+            <b>{{ d.resident_name }}</b>
+            <div class="muted">{{ t('Room {n}').format(n=d.room_number) }}</div>
+            {% if d.allergies and d.allergies != 'None known' %}
+              <span class="allergy" style="font-size:.74rem">{{ ico('warning') }} {{ d.allergies }}</span>
+            {% endif %}
+          </td>
+          <td>
+            {{ d.medicine_name }}
+            {% if d.stock_quantity <= 0 %}
+              <span class="badge-pill b-missed">{{ t('OUT OF STOCK') }}</span>
+            {% elif d.stock_quantity <= 10 %}
+              <span class="badge-pill b-pending">{{ t('{n} left').format(n=d.stock_quantity) }}</span>
+            {% endif %}
+          </td>
+          <td class="hide-sm">{{ d.dosage }}</td>
+          <td>{{ status_badge(d.status) }}</td>
+          <td class="nowrap">
+            {% if d.status == 'pending' %}
+              <button class="btn btn-success btn-sm" data-mark="{{ d.log_id }}" data-status="given">{{ ico('check') }} {{ t('Given') }}</button>
+              <button class="btn btn-danger btn-sm" data-mark="{{ d.log_id }}" data-status="missed">{{ ico('x') }} {{ t('Missed') }}</button>
+            {% else %}
+              <span class="muted">{{ t('Recorded ✓') }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+          {{ empty_row(6, ico('confetti'), 'No doses for your residents today') }}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if missed %}
+<div class="card mb-0">
+  <div class="card-head">
+    <h2>{{ ico('x-circle') }} {{ t('Doses Missed Recently') }}</h2>
+    <a class="btn btn-outline btn-sm" href="{{ url_for('schedules.history', status='missed') }}">{{ t('See history') }}</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{{ t('Date') }}</th><th>{{ t('Resident') }}</th><th>{{ t('Medicine') }}</th><th>{{ t('Why it was missed') }}</th></tr></thead>
+      <tbody>
+        {% for m in missed %}
+        <tr>
+          <td class="nowrap">{{ m.dose_date }}</td>
+          <td><b>{{ m.resident_name }}</b></td>
+          <td>{{ m.medicine_name }}</td>
+          <td>{{ m.missed_reason or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+window.CHART_SPECS = [
+  { kind: 'doughnut', canvas: 'chartDoseStatus',
+    labels: {{ dose_status_chart.labels | tojson }},
+    data: {{ dose_status_chart.data | tojson }} },
+];
+</script>
+{% endblock %}
