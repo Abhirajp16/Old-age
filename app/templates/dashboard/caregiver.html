@@ -79,6 +79,10 @@
             {% endif %}
           </div>
         </div>
+        <button type="button" class="btn btn-voice"
+                data-speak="{{ p.speak }}"
+                aria-label="{{ t('Read aloud') }}"
+                title="{{ t('Read this patient aloud') }}">{{ ico('speaker-high') }}</button>
         <a class="btn btn-outline btn-sm"
            href="{{ url_for('residents.view_resident', rid=p.id) }}">{{ t('View') }}</a>
       </header>
@@ -173,6 +177,13 @@
   <div class="card-head">
     <h2>{{ ico('bell') }} {{ t("Today's Reminders") }}</h2>
     <div class="row">
+      {% if reminder_speech %}
+        <button type="button" class="btn btn-outline btn-sm"
+                data-speak-queue="{{ reminder_speech }}"
+                title="{{ t('Read all reminders aloud') }}">
+          {{ ico('speaker-high') }} {{ t('Read all') }}
+        </button>
+      {% endif %}
       <span class="badge-pill b-pending">{{ t('{n} not given yet').format(n=kpis.pending) }}</span>
       <span class="badge-pill b-given">{{ t('{n} given').format(n=kpis.given) }}</span>
       <span class="badge-pill b-missed">{{ t('{n} missed').format(n=kpis.missed) }}</span>
@@ -193,7 +204,11 @@
       </thead>
       <tbody>
         {% for d in doses %}
-        <tr data-dose-row>
+        <tr data-dose-row
+            data-remind
+            data-remind-id="{{ d.log_id }}"
+            data-remind-time="{{ d.scheduled_time }}"
+            data-remind-text="{{ d.speak }}">
           <td class="nowrap">
             <b>{{ d.scheduled_time }}</b>
             <div class="muted">{{ t(slot_labels.get(d.time_slot, d.time_slot)) }}</div>
@@ -218,6 +233,10 @@
           </td>
           <td>{{ status_badge(d.status) }}</td>
           <td class="nowrap">
+            <button type="button" class="btn btn-voice"
+                    data-speak="{{ d.speak }}"
+                    aria-label="{{ t('Read aloud') }}"
+                    title="{{ t('Read this reminder aloud') }}">{{ ico('speaker-high') }}</button>
             {% if d.status == 'pending' %}
               <button class="btn btn-success btn-sm" data-mark="{{ d.log_id }}" data-status="given">{{ ico('check') }} {{ t('Given') }}</button>
               <button class="btn btn-danger btn-sm" data-mark="{{ d.log_id }}" data-status="missed">{{ ico('x') }} {{ t('Missed') }}</button>

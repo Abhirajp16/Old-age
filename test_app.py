@@ -134,6 +134,13 @@ for path, label in pages:
     st, _ = fetch(c, path)
     check(label, st, 302 if path == "/dashboard/" else 200)
 
+# ---- voice assistance is wired up on the dashboard ----
+st, body = fetch(c, "/dashboard/caregiver")
+check("voice toggle in topbar", 1 if 'id="voiceToggle"' in body else 0, 1)
+check("read-aloud buttons present", 1 if 'data-speak=' in body else 0, 1)
+check("due doses carry a spoken reminder",
+      1 if 'data-remind-time=' in body else 0, 1)
+
 print("\n===== ROLE ENFORCEMENT =====")
 # the retired dashboards are gone for good
 for path, label in [

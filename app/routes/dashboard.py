@@ -10,8 +10,8 @@ from flask import Blueprint, redirect, render_template, session, url_for
 from ..auth import login_required, roles_required
 from ..db import query_all, query_one, today_str
 from ..helpers import (
-    SLOT_LABELS, STATUS_COLORS, ensure_dose_logs, auto_mark_overdue,
-    residents_for_user,
+    SLOT_LABELS, STATUS_COLORS, STATUS_LABELS, ensure_dose_logs,
+    auto_mark_overdue, residents_for_user,
 )
 from ..translations import tr
 
@@ -75,6 +75,63 @@ def _medicines_for(resident_id, prescriptions, schedules):
     return meds
 
 
+def _stock_phrase(stock):
+    """How much is left, in words."""
+    if stock <= 0:
+        return tr("OUT OF STOCK")
+    return tr("{n} left").format(n=stock)
+
+
+def _join_times(times):
+    """08:00 / 08:00 and 18:00 / 08:00, 13:00 and 18:00"""
+    if not times:
+        return ""
+    if len(times) == 1:
+        return times[0]
+    if len(times) == 2:
+        return f"{times[0]} {tr('and')} {times[1]}"
+    return ", ".join(times[:-1]) + f" {tr('and')} {times[-1]}"
+
+
+def _med_sentence(m):
+    """One medicine as a single spoken sentence."""
+    bits = [f"{m['name']}, {m['dosage']}"]
+    if m["times"]:
+        bits.append(tr("at") + " " + _join_times(m["times"]))
+    bits.append(_stock_phrase(m["stock"]))
+    return ", ".join(bits) + "."
+
+
+def _patient_speech(p):
+    """Everything on a patient card as one readable paragraph (voice)."""
+    bits = [p["name"] + "."]
+    if p["diseases"]:
+        bits.append(tr("Conditions:") + " " + ", ".join(p["diseases"]) + ".")
+    if p["has_allergy"]:
+        bits.append(tr("Allergy:") + " " + p["allergies"] + ".")
+    if p["meds"]:
+        bits.append(tr("Medicines:") + " "
+                    + " ".join(_med_sentence(m) for m in p["meds"]))
+    else:
+        bits.append(tr("No medicine prescribed yet."))
+    if p.get("next_time"):
+        bits.append(tr("Next dose at") + " " + p["next_time"] + ".")
+    return " ".join(bits)
+
+
+def _dose_speech(d):
+    """One reminder row as a spoken line."""
+    if d["status"] == "pending":
+        return tr("Reminder: give {med} {dose} to {name} at {time}. {stock} left.").format(
+            med=d["medicine_name"], dose=d["dosage"],
+            name=d["resident_name"], time=d["scheduled_time"],
+            stock=_stock_phrase(d["stock_quantity"]))
+    return tr("{name} - {med} at {time}: {status}.").format(
+        name=d["resident_name"], med=d["medicine_name"],
+        time=d["scheduled_time"],
+        status=STATUS_LABELS.get(d["status"], d["status"]))
+
+
 @dashboard_bp.route("/caregiver")
 @login_required
 @roles_required("caregiver")
@@ -91,6 +148,7 @@ def caregiver_dashboard():
                 given=0, missed=0, low_stock=0, out_of_stock=0)
     patients, doses, missed = [], [], []
     next_dose = None
+    reminder_speech = ""
 
     if resident_ids:
         ph = ",".join("?" * len(resident_ids))
@@ -183,6 +241,11 @@ def caregiver_dashboard():
         )
 
         # ---- group everything per resident ----------------------------
+        # every reminder row knows how it should read out loud
+        for d in doses:
+            d["speak"] = _dose_speech(d)
+        reminder_speech = " ".join(d["speak"] for d in doses)
+
         rx_by, sch_by, dose_by = {}, {}, {}
         for r in prescriptions:
             rx_by.setdefault(r["resident_id"], []).append(r)
@@ -217,6 +280,7 @@ def caregiver_dashboard():
                  if d["status"] == "pending"), None)
             p["has_allergy"] = bool(
                 p["allergies"]) and p["allergies"] != "None known"
+            p["speak"] = _patient_speech(p)
             patients.append(p)
 
         next_dose = next(
@@ -245,5 +309,6 @@ def caregiver_dashboard():
         "dashboard/caregiver.html",
         kpis=kpis, patients=patients, doses=doses, missed=missed,
         next_dose=next_dose, dose_status_chart=dose_status_chart,
+        reminder_speech=reminder_speech,
         today=today, slot_labels=SLOT_LABELS, status_colors=STATUS_COLORS,
     )

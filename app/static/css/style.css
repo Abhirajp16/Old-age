@@ -351,6 +351,38 @@ p  { margin: 0 0 .8em; }
 .btn-block { width: 100%; justify-content: center; }
 .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 
+/* ------------------------------------------------------- voice buttons */
+/* Icon button that reads its data-speak text out loud. */
+.btn-voice {
+  background: var(--surface);
+  color: var(--ink-soft);
+  border-color: var(--line);
+  width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  justify-content: center;
+  font-size: 1rem;
+}
+.btn-voice:hover {
+  background: var(--blue-100);
+  color: var(--blue-800);
+  border-color: var(--blue-600);
+}
+.btn-voice.is-speaking,
+.btn.is-speaking {
+  background: var(--blue-100);
+  color: var(--blue-800);
+  border-color: var(--blue-600);
+  animation: voice-pulse 1.1s ease-in-out infinite;
+}
+@keyframes voice-pulse {
+  50% { box-shadow: 0 0 0 7px rgba(30, 136, 229, .18); }
+}
+/* browsers without a speech engine get no voice controls at all */
+.no-voice #voiceToggle, .no-voice .btn-voice { display: none !important; }
+
+
 /* ------------------------------------------------------------- cards */
 .card {
   background: var(--surface);

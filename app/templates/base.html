@@ -113,6 +113,16 @@
       <i class="ph-duotone ph-sun" id="themeIcon" aria-hidden="true"></i>
     </button>
 
+    {# voice assistance: reads the page out loud, calls out due doses #}
+    <button class="theme-toggle" id="voiceToggle" type="button"
+            aria-pressed="true"
+            data-on="{{ t('Voice reminders on') }}"
+            data-off="{{ t('Voice reminders off') }}"
+            aria-label="{{ t('Read aloud') }}"
+            title="{{ t('Read aloud') }}">
+      <i class="ph-duotone ph-speaker-high" aria-hidden="true"></i>
+    </button>
+
     <div style="position:relative">
       <a class="bell" id="bellBtn" href="{{ url_for('notifications.page') }}">
         {{ ico('bell') }}
@@ -208,6 +218,7 @@
 {# ---- words the JavaScript code needs, in the current language ---- #}
 <script>window.I18N = {{ lang_table() | tojson }};</script>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/voice.js') }}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

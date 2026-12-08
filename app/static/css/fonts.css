@@ -392,6 +392,24 @@
   margin-left: -1em;
 }
 
+.ph-duotone.ph-speaker-high:before {
+  content: "\e44a";
+  opacity: 0.2;
+}
+.ph-duotone.ph-speaker-high:after {
+  content: "\e44b";
+  margin-left: -1em;
+}
+
+.ph-duotone.ph-speaker-slash:before {
+  content: "\e45a";
+  opacity: 0.2;
+}
+.ph-duotone.ph-speaker-slash:after {
+  content: "\e45b";
+  margin-left: -1em;
+}
+
 .ph-duotone.ph-squares-four:before {
   content: "\e464";
   opacity: 0.2;
