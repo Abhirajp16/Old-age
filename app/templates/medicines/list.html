@@ -9,7 +9,7 @@
     <h1 style="margin:0">{{ ico('pill') }} {{ t('Medicines') }}</h1>
     <p>{{ t('{n} medicine(s) in view').format(n=medicines|length) }}</p>
   </div>
-  {% if role in ('admin', 'doctor') %}
+  {% if role == 'caregiver' %}
     <a class="btn" href="{{ url_for('medicines.add_medicine') }}">{{ ico('plus') }} {{ t('Add Medicine') }}</a>
   {% endif %}
 </div>
@@ -79,17 +79,13 @@
             {% endif %}
           </td>
           <td class="nowrap">
-            {% if role in ('admin', 'doctor') %}
-              <a class="btn btn-outline btn-sm"
-                 href="{{ url_for('medicines.edit_medicine', mid=m.id) }}">{{ t('Edit') }}</a>
-            {% endif %}
-            {% if role == 'admin' %}
-              <button class="btn btn-danger btn-sm"
-                      onclick="confirmDelete('{{ t('Delete {name} from the list?').format(name=m.name) }}',
-                              '{{ url_for('medicines.delete_medicine', mid=m.id) }}')">
-                {{ t('Delete') }}
-              </button>
-            {% endif %}
+            <a class="btn btn-outline btn-sm"
+               href="{{ url_for('medicines.edit_medicine', mid=m.id) }}">{{ t('Edit') }}</a>
+            <button class="btn btn-danger btn-sm"
+                    onclick="confirmDelete('{{ t('Delete {name} from the list?').format(name=m.name) }}',
+                            '{{ url_for('medicines.delete_medicine', mid=m.id) }}')">
+              {{ t('Delete') }}
+            </button>
           </td>
         </tr>
         {% else %}

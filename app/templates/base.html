@@ -29,116 +29,62 @@
   </a>
 
   <nav class="nav">
-    {% if role == 'admin' %}
-      <div class="nav-section">{{ t('Overview') }}</div>
-      <a href="{{ url_for('dashboard.admin_dashboard') }}"
-         class="{{ 'active' if request.endpoint == 'dashboard.admin_dashboard' }}">
-        <span class="ico">{{ ico('squares-four') }}</span> {{ t('Dashboard') }}
-      </a>
-      <a href="{{ url_for('notifications.page') }}"
-         class="{{ 'active' if request.endpoint == 'notifications.page' }}">
-        <span class="ico">{{ ico('bell') }}</span> {{ t('Reminders') }}
-        {% if alerts.missed_today or alerts.low_stock %}
-          <span class="badge">{{ alerts.missed_today + alerts.low_stock }}</span>
-        {% endif %}
-      </a>
+    <div class="nav-section">{{ t('Overview') }}</div>
+    <a href="{{ url_for('dashboard.caregiver_dashboard') }}"
+       class="{{ 'active' if request.endpoint == 'dashboard.caregiver_dashboard' }}">
+      <span class="ico">{{ ico('squares-four') }}</span> {{ t("Today's Overview") }}
+    </a>
+    <a href="{{ url_for('notifications.page') }}"
+       class="{{ 'active' if request.endpoint == 'notifications.page' }}">
+      <span class="ico">{{ ico('bell') }}</span> {{ t('Reminders') }}
+      {% if alerts.missed_today %}
+        <span class="badge">{{ alerts.missed_today }}</span>
+      {% endif %}
+    </a>
 
-      <div class="nav-section">{{ t('Management') }}</div>
-      <a href="{{ url_for('residents.list_residents') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('residents.') }}">
-        <span class="ico">{{ ico('users-three') }}</span> {{ t('Residents') }}
-      </a>
-      <a href="{{ url_for('medicines.list_medicines') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('medicines.') }}">
-        <span class="ico">{{ ico('pill') }}</span> {{ t('Medicines') }}
-      </a>
-      <a href="{{ url_for('schedules.list_schedules') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('schedules.') }}">
-        <span class="ico">{{ ico('calendar-blank') }}</span> {{ t('Schedules') }}
-      </a>
-      <a href="{{ url_for('inventory.overview') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('inventory.') }}">
-        <span class="ico">{{ ico('package') }}</span> {{ t('Inventory') }}
-        {% if alerts.low_stock or alerts.expired %}
-          <span class="badge">{{ alerts.low_stock + alerts.expired }}</span>
-        {% endif %}
-      </a>
-      <a href="{{ url_for('prescriptions.list_prescriptions') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('prescriptions.') }}">
-        <span class="ico">{{ ico('clipboard-text') }}</span> {{ t('Prescriptions') }}
-      </a>
+    <div class="nav-section">{{ t('My Patients') }}</div>
+    <a href="{{ url_for('residents.list_residents') }}"
+       class="{{ 'active' if request.endpoint and request.endpoint.startswith('residents.') }}">
+      <span class="ico">{{ ico('users-three') }}</span> {{ t('My Residents') }}
+    </a>
+    <a href="{{ url_for('residents.add_resident') }}"
+       class="{{ 'active' if request.endpoint == 'residents.add_resident' }}">
+      <span class="ico">{{ ico('plus') }}</span> {{ t('Add Patient') }}
+    </a>
+    <a href="{{ url_for('schedules.list_schedules') }}"
+       class="{{ 'active' if request.endpoint and request.endpoint.startswith('schedules.') }}">
+      <span class="ico">{{ ico('calendar-blank') }}</span> {{ t('Medication Schedule') }}
+    </a>
+    <a href="{{ url_for('prescriptions.list_prescriptions') }}"
+       class="{{ 'active' if request.endpoint and request.endpoint.startswith('prescriptions.') }}">
+      <span class="ico">{{ ico('clipboard-text') }}</span> {{ t('Prescriptions') }}
+    </a>
 
-      <div class="nav-section">{{ t('Insights') }}</div>
-      <a href="{{ url_for('reports.index') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('reports.') }}">
-        <span class="ico">{{ ico('chart-line-up') }}</span> {{ t('Reports') }}
-      </a>
+    <div class="nav-section">{{ t('Supplies') }}</div>
+    <a href="{{ url_for('medicines.list_medicines') }}"
+       class="{{ 'active' if request.endpoint and request.endpoint.startswith('medicines.') }}">
+      <span class="ico">{{ ico('pill') }}</span> {{ t('Medicines') }}
+      {% if alerts.low_stock %}
+        <span class="badge">{{ alerts.low_stock }}</span>
+      {% endif %}
+    </a>
+    <a href="{{ url_for('inventory.overview') }}"
+       class="{{ 'active' if request.endpoint and request.endpoint.startswith('inventory.') }}">
+      <span class="ico">{{ ico('package') }}</span> {{ t('Inventory') }}
+      {% if alerts.low_stock or alerts.expired %}
+        <span class="badge">{{ alerts.low_stock + alerts.expired }}</span>
+      {% endif %}
+    </a>
+    <a href="{{ url_for('schedules.history') }}"
+       class="{{ 'active' if request.endpoint == 'schedules.history' }}">
+      <span class="ico">{{ ico('scroll') }}</span> {{ t('Dose History') }}
+    </a>
 
-    {% elif role == 'doctor' %}
-      <div class="nav-section">{{ t('Overview') }}</div>
-      <a href="{{ url_for('dashboard.doctor_dashboard') }}"
-         class="{{ 'active' if request.endpoint == 'dashboard.doctor_dashboard' }}">
-        <span class="ico">{{ ico('squares-four') }}</span> {{ t('Dashboard') }}
-      </a>
-      <a href="{{ url_for('notifications.page') }}"
-         class="{{ 'active' if request.endpoint == 'notifications.page' }}">
-        <span class="ico">{{ ico('bell') }}</span> {{ t('Reminders') }}
-      </a>
-
-      <div class="nav-section">{{ t('Care') }}</div>
-      <a href="{{ url_for('residents.list_residents') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('residents.') }}">
-        <span class="ico">{{ ico('users-three') }}</span> {{ t('Residents') }}
-      </a>
-      <a href="{{ url_for('prescriptions.list_prescriptions') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('prescriptions.') }}">
-        <span class="ico">{{ ico('clipboard-text') }}</span> {{ t('Prescriptions') }}
-      </a>
-      <a href="{{ url_for('schedules.list_schedules') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('schedules.') }}">
-        <span class="ico">{{ ico('calendar-blank') }}</span> {{ t('Schedules') }}
-      </a>
-      <a href="{{ url_for('medicines.list_medicines') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('medicines.') }}">
-        <span class="ico">{{ ico('pill') }}</span> {{ t('Medicines') }}
-      </a>
-
-      <div class="nav-section">{{ t('Insights') }}</div>
-      <a href="{{ url_for('reports.index') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('reports.') }}">
-        <span class="ico">{{ ico('chart-line-up') }}</span> {{ t('Reports') }}
-      </a>
-      <a href="{{ url_for('inventory.overview') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('inventory.') }}">
-        <span class="ico">{{ ico('package') }}</span> {{ t('Inventory') }}
-      </a>
-
-    {% else %}  {# caregiver #}
-      <div class="nav-section">{{ t('My Work') }}</div>
-      <a href="{{ url_for('dashboard.caregiver_dashboard') }}"
-         class="{{ 'active' if request.endpoint == 'dashboard.caregiver_dashboard' }}">
-        <span class="ico">{{ ico('squares-four') }}</span> {{ t("Today's Overview") }}
-      </a>
-      <a href="{{ url_for('schedules.list_schedules') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('schedules.') }}">
-        <span class="ico">{{ ico('calendar-blank') }}</span> {{ t('Medication Schedule') }}
-      </a>
-      <a href="{{ url_for('residents.list_residents') }}"
-         class="{{ 'active' if request.endpoint and request.endpoint.startswith('residents.') }}">
-        <span class="ico">{{ ico('users-three') }}</span> {{ t('My Residents') }}
-      </a>
-      <a href="{{ url_for('notifications.page') }}"
-         class="{{ 'active' if request.endpoint == 'notifications.page' }}">
-        <span class="ico">{{ ico('bell') }}</span> {{ t('Reminders') }}
-        {% if alerts.missed_today %}
-          <span class="badge">{{ alerts.missed_today }}</span>
-        {% endif %}
-      </a>
-      <a href="{{ url_for('schedules.history') }}"
-         class="{{ 'active' if request.endpoint == 'schedules.history' }}">
-        <span class="ico">{{ ico('scroll') }}</span> {{ t('Dose History') }}
-      </a>
-    {% endif %}
+    <div class="nav-section">{{ t('Insights') }}</div>
+    <a href="{{ url_for('reports.index') }}"
+       class="{{ 'active' if request.endpoint and request.endpoint.startswith('reports.') }}">
+      <span class="ico">{{ ico('chart-line-up') }}</span> {{ t('Reports') }}
+    </a>
   </nav>
 
   <div class="side-foot">

@@ -109,8 +109,8 @@ def create_app():
     @app.route("/")
     def index():
         if session.get("user_id"):
-            from .auth import ROLE_HOME
-            return redirect(url_for(ROLE_HOME[session["role"]]))
+            from .auth import home_for
+            return redirect(url_for(home_for(session.get("role"))))
         return redirect(url_for("auth.login"))
 
     @app.route("/set-language/<code>")

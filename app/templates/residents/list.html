@@ -9,7 +9,7 @@
     <h1 style="margin:0">{{ ico('users-three') }} {{ t('Residents') }}</h1>
     <p>{{ t('{n} resident(s) registered').format(n=residents|length) }}</p>
   </div>
-  {% if role in ('admin', 'doctor') %}
+  {% if role == 'caregiver' %}
     <a class="btn" href="{{ url_for('residents.add_resident') }}">{{ ico('plus') }} {{ t('Add Resident') }}</a>
   {% endif %}
 </div>
@@ -76,17 +76,13 @@
           <td class="nowrap">
             <a class="btn btn-outline btn-sm"
                href="{{ url_for('residents.view_resident', rid=r.id) }}">{{ t('View') }}</a>
-            {% if role in ('admin', 'doctor') %}
-              <a class="btn btn-outline btn-sm"
-                 href="{{ url_for('residents.edit_resident', rid=r.id) }}">{{ t('Edit') }}</a>
-            {% endif %}
-            {% if role == 'admin' %}
-              <button class="btn btn-danger btn-sm"
-                      onclick="confirmDelete('{{ t('Delete {name}? All medication history will be removed.').format(name=r.name) }}',
-                              '{{ url_for('residents.delete_resident', rid=r.id) }}')">
-                {{ t('Delete') }}
-              </button>
-            {% endif %}
+            <a class="btn btn-outline btn-sm"
+               href="{{ url_for('residents.edit_resident', rid=r.id) }}">{{ t('Edit') }}</a>
+            <button class="btn btn-danger btn-sm"
+                    onclick="confirmDelete('{{ t('Delete {name}? All medication history will be removed.').format(name=r.name) }}',
+                            '{{ url_for('residents.delete_resident', rid=r.id) }}')">
+              {{ t('Delete') }}
+            </button>
           </td>
         </tr>
         {% else %}

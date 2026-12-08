@@ -36,7 +36,7 @@ def _csv_response(filename, header, rows):
 
 @reports_bp.route("/")
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def index():
     today = today_str()
     week_start = (date.today() - timedelta(days=6)).isoformat()
@@ -120,7 +120,7 @@ def _dose_values(rows):
 # ------------------------------------------------------------ daily report
 @reports_bp.route("/daily")
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def daily():
     day = request.args.get("date") or today_str()
     resident_id = request.args.get("resident_id", type=int)
@@ -145,7 +145,7 @@ def daily():
 # ----------------------------------------------------------- weekly report
 @reports_bp.route("/weekly")
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def weekly():
     end = request.args.get("end") or today_str()
     end_d = date.fromisoformat(end)
@@ -188,7 +188,7 @@ def weekly():
 # -------------------------------------------------------- resident report
 @reports_bp.route("/resident")
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def resident():
     resident_id = request.args.get("resident_id", type=int)
     date_from = request.args.get("date_from", "")
@@ -248,7 +248,7 @@ def resident():
 # ------------------------------------------------------- missed-dose report
 @reports_bp.route("/missed")
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def missed():
     date_from = request.args.get("date_from") or (
         date.today() - timedelta(days=30)).isoformat()
@@ -281,7 +281,7 @@ def missed():
 # ----------------------------------------------------------- stock report
 @reports_bp.route("/stock")
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def stock():
     today = today_str()
     filter_ = request.args.get("filter", "all")

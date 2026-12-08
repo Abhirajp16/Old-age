@@ -37,7 +37,7 @@
 </div>
 
 {# ================================================== adjust stock #}
-{% if role in ('admin', 'doctor') %}
+{% if role == 'caregiver' %}
 <div class="card" id="adjustCard">
   <div class="card-head"><h2>{{ ico('pencil-simple') }} {{ t('Adjust Stock') }}</h2></div>
   <form method="post" action="{{ url_for('inventory.adjust') }}" data-validate>
@@ -141,7 +141,7 @@
             {% else %}—{% endif %}
           </td>
           <td class="nowrap">
-            {% if role in ('admin', 'doctor') %}
+            {% if role == 'caregiver' %}
               <button class="btn btn-outline btn-sm"
                       onclick="fillAdjust({{ m.id }}, '{{ m.name }}')">
                 {{ t('Adjust') }}

@@ -14,7 +14,7 @@
     </p>
   </div>
   <div class="row">
-    {% if role in ('admin', 'doctor') %}
+    {% if role == 'caregiver' %}
       <a class="btn" href="{{ url_for('schedules.create_schedule') }}">{{ ico('plus') }} {{ t('New Schedule') }}</a>
     {% endif %}
     <a class="btn btn-outline" href="{{ url_for('schedules.history') }}">{{ ico('scroll') }} {{ t('History') }}</a>
@@ -124,7 +124,7 @@
 </div>
 
 {# ---- admin/doctor: manage active schedules ---- #}
-{% if role in ('admin', 'doctor') %}
+{% if role == 'caregiver' %}
 <div class="card mb-0">
   <div class="card-head">
     <h2>{{ ico('gear') }} {{ t('Active Schedule Definitions') }}</h2>

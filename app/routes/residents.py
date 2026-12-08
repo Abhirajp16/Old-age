@@ -87,7 +87,7 @@ def list_residents():
 
 @residents_bp.route("/add", methods=["GET", "POST"])
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def add_resident():
     if request.method == "POST":
         errors = _validate(request.form)
@@ -97,7 +97,7 @@ def add_resident():
             return render_template(
                 "residents/form.html", resident=request.form, mode="add"), 400
 
-        execute(
+        cur = execute(
             """
             INSERT INTO residents (name, age, gender, room_number,
                 medical_info, allergies, emergency_contact_name,
@@ -115,15 +115,25 @@ def add_resident():
                 (request.form.get("emergency_contact_phone") or "").strip(),
             ),
         )
+
+        # The caretaker who adds a patient becomes responsible for them,
+        # otherwise the new resident would never show up on their dashboard.
+        if current_role() == "caregiver" and current_user_id():
+            execute(
+                "INSERT OR IGNORE INTO caregiver_assignments "
+                "(caregiver_id, resident_id) VALUES (?, ?)",
+                (current_user_id(), cur.lastrowid),
+            )
+
         flash("Resident added successfully.", "success")
-        return redirect(url_for("residents.list_residents"))
+        return redirect(url_for("residents.view_resident", rid=cur.lastrowid))
 
     return render_template("residents/form.html", resident=None, mode="add")
 
 
 @residents_bp.route("/<int:rid>/edit", methods=["GET", "POST"])
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def edit_resident(rid):
     resident = query_one("SELECT * FROM residents WHERE id=?", (rid,))
     if not resident:
@@ -167,7 +177,7 @@ def edit_resident(rid):
 
 @residents_bp.route("/<int:rid>/delete", methods=["POST"])
 @login_required
-@roles_required("admin")
+@roles_required("caregiver")
 def delete_resident(rid):
     resident = query_one("SELECT name FROM residents WHERE id=?", (rid,))
     if not resident:

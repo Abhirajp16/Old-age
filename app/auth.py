@@ -12,12 +12,20 @@ from .translations import tr
 
 auth_bp = Blueprint("auth", __name__)
 
-# Which dashboard each role should land on after logging in
+# This is a caretaker-only system: every signed-in user lands on the
+# caregiver dashboard. The dict is kept so callers can use ROLE_HOME[...].
 ROLE_HOME = {
-    "admin": "dashboard.admin_dashboard",
-    "doctor": "dashboard.doctor_dashboard",
     "caregiver": "dashboard.caregiver_dashboard",
 }
+
+
+def home_for(role):
+    """Where a signed-in user of this role should land.
+
+    Unknown / retired roles (admin, doctor) fall back to the caregiver
+    dashboard so a stale session can never raise a KeyError.
+    """
+    return ROLE_HOME.get(role, "dashboard.caregiver_dashboard")
 
 
 # --------------------------------------------------------------------- routes
@@ -38,6 +46,12 @@ def login():
         )
 
         if user and check_password_hash(user["password_hash"], password):
+            # Caretaker-only system: admin and doctor accounts are retired.
+            if user["role"] != "caregiver":
+                flash(tr("This system is for caretakers only. "
+                         "Please sign in with a caretaker account."), "error")
+                return render_template("login.html"), 403
+
             # Prevent session fixation: clear old session data first,
             # but keep the language the visitor picked on the login page.
             wanted_lang = session.get("lang")
@@ -50,14 +64,14 @@ def login():
             session["role"] = user["role"]
             flash(tr("Welcome back, {name}!").format(
                 name=user["full_name"]), "success")
-            return redirect(url_for(ROLE_HOME[user["role"]]))
+            return redirect(url_for(home_for(user["role"])))
 
         flash("Invalid username or password.", "error")
         return render_template("login.html"), 401
 
     # Already logged in? Go straight to the dashboard
     if session.get("user_id"):
-        return redirect(url_for(ROLE_HOME[session["role"]]))
+        return redirect(url_for(home_for(session.get("role"))))
     return render_template("login.html")
 
 
@@ -97,7 +111,7 @@ def roles_required(*roles):
                 return redirect(url_for("auth.login"))
             if session.get("role") not in roles:
                 flash("You do not have permission to access that page.", "error")
-                return redirect(url_for(ROLE_HOME[session["role"]]))
+                return redirect(url_for(home_for(session.get("role"))))
             return view(*args, **kwargs)
 
         return wrapped

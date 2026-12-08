@@ -1,14 +1,45 @@
-"""Doctor module: prescriptions and resident medical records."""
+"""Prescriptions: who prescribed what, for which resident."""
 
 from flask import (
     Blueprint, flash, redirect, render_template, request, url_for,
 )
 
-from ..auth import current_user_id, login_required, roles_required
+from ..auth import (
+    current_role, current_user_id, login_required, roles_required,
+)
 from ..db import execute, query_all, query_one, today_str
+from ..helpers import residents_for_user
 
 prescriptions_bp = Blueprint(
     "prescriptions", __name__, url_prefix="/prescriptions")
+
+
+def _form_ctx(**extra):
+    """Shared lookups for the prescription form.
+
+    Residents are scoped to whoever is signed in, and the doctor list
+    comes from the (retired) doctor accounts so prescriptions can still
+    name the clinician who wrote them.
+    """
+    return dict(
+        residents=residents_for_user(current_role(), current_user_id()),
+        medicines=query_all("SELECT * FROM medicines ORDER BY name"),
+        doctors=query_all(
+            "SELECT id, full_name FROM users "
+            "WHERE role = 'doctor' AND is_active = 1 ORDER BY full_name"),
+        **extra,
+    )
+
+
+def _doctor_id(value):
+    """Use the chosen doctor, else fall back to the signed-in user."""
+    try:
+        wanted = int(value)
+    except (TypeError, ValueError):
+        return current_user_id()
+    found = query_one(
+        "SELECT id FROM users WHERE id = ? AND role = 'doctor'", (wanted,))
+    return found["id"] if found else current_user_id()
 
 
 def _validate(form):
@@ -32,7 +63,7 @@ def _validate(form):
 
 @prescriptions_bp.route("/")
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def list_prescriptions():
     q = (request.args.get("q") or "").strip()
     active_only = request.args.get("active", "1") == "1"
@@ -67,7 +98,7 @@ def list_prescriptions():
 
 @prescriptions_bp.route("/add", methods=["GET", "POST"])
 @login_required
-@roles_required("doctor")
+@roles_required("caregiver")
 def add_prescription():
     if request.method == "POST":
         errors = _validate(request.form)
@@ -76,11 +107,7 @@ def add_prescription():
                 flash(e, "error")
             return render_template(
                 "prescriptions/form.html", prescription=request.form,
-                mode="add",
-                residents=query_all(
-                    "SELECT * FROM residents ORDER BY name"),
-                medicines=query_all(
-                    "SELECT * FROM medicines ORDER BY name")), 400
+                mode="add", **_form_ctx()), 400
 
         execute(
             """
@@ -91,7 +118,7 @@ def add_prescription():
             (
                 request.form["resident_id"],
                 request.form["medicine_id"],
-                current_user_id(),
+                _doctor_id(request.form.get("doctor_id")),
                 request.form["dosage"].strip(),
                 (request.form.get("instructions") or "").strip(),
                 request.form["start_date"],
@@ -101,15 +128,16 @@ def add_prescription():
         flash("Prescription added successfully.", "success")
         return redirect(url_for("prescriptions.list_prescriptions"))
 
+    # ?resident_id=... pre-selects the patient the caretaker came from
+    prefill = request.args if request.args.get("resident_id") else None
     return render_template(
-        "prescriptions/form.html", prescription=None, mode="add",
-        residents=query_all("SELECT * FROM residents ORDER BY name"),
-        medicines=query_all("SELECT * FROM medicines ORDER BY name"))
+        "prescriptions/form.html", prescription=prefill, mode="add",
+        **_form_ctx())
 
 
 @prescriptions_bp.route("/<int:pid>/edit", methods=["GET", "POST"])
 @login_required
-@roles_required("doctor")
+@roles_required("caregiver")
 def edit_prescription(pid):
     prescription = query_one(
         "SELECT * FROM prescriptions WHERE id=?", (pid,))
@@ -124,16 +152,13 @@ def edit_prescription(pid):
                 flash(e, "error")
             return render_template(
                 "prescriptions/form.html", prescription=request.form,
-                mode="edit", prescription_id=pid,
-                residents=query_all(
-                    "SELECT * FROM residents ORDER BY name"),
-                medicines=query_all(
-                    "SELECT * FROM medicines ORDER BY name")), 400
+                mode="edit", prescription_id=pid, **_form_ctx()), 400
 
         execute(
             """
             UPDATE prescriptions SET resident_id=?, medicine_id=?, dosage=?,
-                instructions=?, start_date=?, end_date=? WHERE id=?
+                instructions=?, start_date=?, end_date=?, doctor_id=?
+                WHERE id=?
             """,
             (
                 request.form["resident_id"],
@@ -142,6 +167,7 @@ def edit_prescription(pid):
                 (request.form.get("instructions") or "").strip(),
                 request.form["start_date"],
                 request.form["end_date"],
+                _doctor_id(request.form.get("doctor_id")),
                 pid,
             ),
         )
@@ -150,14 +176,12 @@ def edit_prescription(pid):
 
     return render_template(
         "prescriptions/form.html", prescription=prescription, mode="edit",
-        prescription_id=pid,
-        residents=query_all("SELECT * FROM residents ORDER BY name"),
-        medicines=query_all("SELECT * FROM medicines ORDER BY name"))
+        prescription_id=pid, **_form_ctx())
 
 
 @prescriptions_bp.route("/<int:pid>/delete", methods=["POST"])
 @login_required
-@roles_required("doctor", "admin")
+@roles_required("caregiver")
 def delete_prescription(pid):
     prescription = query_one(
         "SELECT * FROM prescriptions WHERE id=?", (pid,))

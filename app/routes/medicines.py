@@ -98,7 +98,7 @@ def list_medicines():
 
 @medicines_bp.route("/add", methods=["GET", "POST"])
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def add_medicine():
     if request.method == "POST":
         errors = _validate(request.form)
@@ -136,7 +136,7 @@ def add_medicine():
 
 @medicines_bp.route("/<int:mid>/edit", methods=["GET", "POST"])
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def edit_medicine(mid):
     medicine = query_one("SELECT * FROM medicines WHERE id=?", (mid,))
     if not medicine:
@@ -181,7 +181,7 @@ def edit_medicine(mid):
 
 @medicines_bp.route("/<int:mid>/delete", methods=["POST"])
 @login_required
-@roles_required("admin")
+@roles_required("caregiver")
 def delete_medicine(mid):
     medicine = query_one("SELECT * FROM medicines WHERE id=?", (mid,))
     if not medicine:

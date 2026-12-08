@@ -57,10 +57,10 @@ def check(label, status, expect=200, body=""):
 
 
 def login(role):
+    """Open a session. Only the caretaker role can sign in; the retired
+    admin/doctor credentials are exercised by the RETIRED ROLES section."""
     opener, jar = make_opener()
     creds = {
-        "admin": ("admin", "admin123"),
-        "doctor": ("doctor", "doctor123"),
         "caregiver": ("caregiver", "caregiver123"),
     }[role]
     status, body = fetch(opener, "/login",
@@ -76,10 +76,27 @@ st, body = fetch(op, "/dashboard/")
 check("guest blocked from dashboard", st, 302)
 check("guest redirected to login", 1 if ("/login" in body or st == 302) else 0, 1)
 
-print("\n===== ADMIN PAGES =====")
-a = login("admin")
+print("\n===== RETIRED ROLES (admin / doctor) =====")
+# This is a caretaker-only system: neither account can sign in any more.
+for role_name, user, pw in (("admin", "admin", "admin123"),
+                            ("doctor", "doctor", "doctor123")):
+    opx, _ = make_opener()
+    st, _ = fetch(opx, "/login", {"username": user, "password": pw})
+    check(f"{role_name} login rejected", st, 403)
+
+# ... and their dashboards no longer exist (404 for everybody)
+for path, label in [
+    ("/dashboard/admin", "admin dashboard removed"),
+    ("/dashboard/doctor", "doctor dashboard removed"),
+]:
+    st, _ = fetch(op, path)
+    check(label, st, 404)
+
+print("\n===== CAREGIVER PAGES =====")
+c = login("caregiver")
 pages = [
-    ("/dashboard/", "admin dashboard"),
+    ("/dashboard/", "dashboard index redirects"),
+    ("/dashboard/caregiver", "caregiver dashboard"),
     ("/notifications/", "notifications"),
     ("/notifications/api/summary", "notifications api"),
     ("/residents/", "resident list"),
@@ -96,7 +113,8 @@ pages = [
     ("/inventory/", "inventory"),
     ("/inventory/transactions", "inventory transactions"),
     ("/prescriptions/", "prescriptions"),
-    ("/prescriptions/1/edit", "prescription edit form (admin: blocked)"),
+    ("/prescriptions/add", "prescription form"),
+    ("/prescriptions/1/edit", "prescription edit form"),
     ("/prescriptions/for-resident/1", "resident medical record"),
     ("/reports/", "reports index"),
     ("/reports/daily", "daily report"),
@@ -112,74 +130,18 @@ pages = [
     ("/reports/resident?resident_id=1&export=csv", "resident CSV"),
 ]
 for path, label in pages:
-    st, body = fetch(a, path)
-    # Admin is not a doctor: prescription create/edit must redirect
-    if "prescription" in label and st == 302:
-        check(label, st, 302)
-        continue
-    # CSV downloads and API return 200 with different content types
-    check(label, st)
-
-print("\n===== DOCTOR PAGES =====")
-d = login("doctor")
-for path, label in [
-    ("/dashboard/doctor", "doctor dashboard"),
-    ("/residents/", "resident list"),
-    ("/residents/1", "resident detail"),
-    ("/residents/add", "resident add form"),
-    ("/prescriptions/", "prescriptions"),
-    ("/prescriptions/add", "prescription form"),
-    ("/medicines/", "medicines"),
-    ("/schedules/", "schedules"),
-    ("/reports/", "reports"),
-    ("/reports/daily", "daily report"),
-    ("/reports/resident?resident_id=2", "resident report"),
-    ("/inventory/", "inventory"),
-    ("/notifications/", "notifications"),
-]:
-    check(label, fetch(d, path)[0])
-
-print("\n===== CAREGIVER PAGES =====")
-c = login("caregiver")
-for path, label in [
-    ("/dashboard/caregiver", "caregiver dashboard"),
-    ("/schedules/", "schedule list"),
-    ("/schedules/?view=today", "schedule today"),
-    ("/residents/", "assigned residents"),
-    ("/residents/1", "assigned resident detail"),
-    ("/notifications/", "notifications"),
-    ("/schedules/history", "dose history"),
-]:
-    check(label, fetch(c, path)[0])
+    # /dashboard/ answers with a redirect, everything else renders 200
+    st, _ = fetch(c, path)
+    check(label, st, 302 if path == "/dashboard/" else 200)
 
 print("\n===== ROLE ENFORCEMENT =====")
-# caregiver must NOT reach admin/doctor pages
+# the retired dashboards are gone for good
 for path, label in [
-    ("/dashboard/", "admin dashboard blocked"),
-    ("/dashboard/doctor", "doctor dashboard blocked"),
-    ("/reports/", "reports blocked"),
-    ("/medicines/add", "add medicine blocked"),
-    ("/prescriptions/add", "add prescription blocked"),
-    ("/residents/add", "add resident blocked"),
+    ("/dashboard/admin", "admin dashboard gone (caregiver)"),
+    ("/dashboard/doctor", "doctor dashboard gone (caregiver)"),
 ]:
     st, _ = fetch(c, path)
-    check(label, st, (302, 403))
-
-# doctor must NOT reach pure-admin pages
-for path, label in [
-    ("/dashboard/", "admin dashboard blocked (doctor)"),
-    ("/dashboard/caregiver", "caregiver dashboard blocked (doctor)"),
-]:
-    st, _ = fetch(d, path)
-    check(label, st, (302, 403))
-
-# admin must NOT reach doctor/caregiver dashboards
-for path, label in [
-    ("/dashboard/doctor", "doctor dashboard blocked (admin)"),
-    ("/dashboard/caregiver", "caregiver dashboard blocked (admin)"),
-]:
-    st, _ = fetch(a, path)
-    check(label, st, (302, 403))
+    check(label, st, 404)
 
 # caregiver cannot see non-assigned resident (resident 4 belongs to cg2)
 st, _ = fetch(c, "/residents/4")
@@ -247,25 +209,25 @@ def purge_test_rows():
 import sqlite3 as _sq  # used by purge_test_rows and the blocks below
 purge_test_rows()
 
-# add + edit + delete a resident as admin
-st, body = fetch(a, "/residents/add",
+# add + edit + delete a resident as the caretaker
+st, body = fetch(c, "/residents/add",
                  {"name": "Test Resident", "age": "70", "gender": "Male",
                   "room_number": "Z-999", "medical_info": "test",
                   "allergies": "None known",
                   "emergency_contact_name": "T",
                   "emergency_contact_phone": "12345"})
 check("create resident (POST)", st, 302)
-st, body = fetch(a, "/residents/?q=Test")
+st, body = fetch(c, "/residents/?q=Test")
 check("search finds new resident", st)
 check("search shows name", 1 if "Test Resident" in body else 0, 1)
 
 # validation: missing name must fail
-st, _ = fetch(a, "/residents/add",
+st, _ = fetch(c, "/residents/add",
               {"name": "", "age": "abc", "room_number": ""})
 check("resident validation rejects bad input", st, 400)
 
 # add medicine
-st, _ = fetch(a, "/medicines/add",
+st, _ = fetch(c, "/medicines/add",
               {"name": "TestMed", "type": "Tablet", "dosage": "10 mg",
                "frequency": "Once daily", "start_date": "2026-01-01",
                "end_date": "2026-12-31", "stock_quantity": "50",
@@ -273,7 +235,7 @@ st, _ = fetch(a, "/medicines/add",
 check("create medicine (POST)", st, 302)
 
 # medicine date validation
-st, _ = fetch(a, "/medicines/add",
+st, _ = fetch(c, "/medicines/add",
               {"name": "Bad", "type": "Tablet", "dosage": "1 mg",
                "frequency": "Once daily", "start_date": "2026-12-31",
                "end_date": "2026-01-01", "stock_quantity": "5",
@@ -295,14 +257,14 @@ _db.execute(
 _db.commit()
 _db.close()
 
-st, _ = fetch(a, "/schedules/create",
+st, _ = fetch(c, "/schedules/create",
               {"resident_id": "1", "medicine_id": "1", "time_slot": "night",
                "scheduled_time": "22:00", "start_date": "2026-01-01",
                "end_date": "2026-12-31"})
 check("create schedule (POST)", st, 302)
 
 # duplicate schedule rejected
-st, _ = fetch(a, "/schedules/create",
+st, _ = fetch(c, "/schedules/create",
               {"resident_id": "1", "medicine_id": "1", "time_slot": "night",
                "scheduled_time": "22:00", "start_date": "2026-01-01",
                "end_date": "2026-12-31"})

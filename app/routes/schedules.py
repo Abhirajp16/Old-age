@@ -91,7 +91,7 @@ def list_schedules():
 
 @schedules_bp.route("/create", methods=["GET", "POST"])
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def create_schedule():
     if request.method == "POST":
         resident_id = request.form.get("resident_id", type=int)
@@ -120,7 +120,7 @@ def create_schedule():
                 flash(e, "error")
             return render_template(
                 "schedules/form.html",
-                residents=residents_for_user("admin", current_user_id()),
+                residents=residents_for_user(current_role(), current_user_id()),
                 medicines=query_all(
                     "SELECT * FROM medicines ORDER BY name"),
                 schedule=request.form, mode="create",
@@ -136,7 +136,7 @@ def create_schedule():
                   "slot already exists.", "error")
             return render_template(
                 "schedules/form.html",
-                residents=residents_for_user("admin", current_user_id()),
+                residents=residents_for_user(current_role(), current_user_id()),
                 medicines=query_all(
                     "SELECT * FROM medicines ORDER BY name"),
                 schedule=request.form, mode="create",
@@ -157,15 +157,16 @@ def create_schedule():
 
     return render_template(
         "schedules/form.html",
-        residents=residents_for_user("admin", current_user_id()),
+        residents=residents_for_user(current_role(), current_user_id()),
         medicines=query_all("SELECT * FROM medicines ORDER BY name"),
-        schedule=None, mode="create",
+        schedule=request.args if request.args.get("resident_id") else None,
+        mode="create",
         slot_labels=SLOT_LABELS, slot_times=SLOT_TIMES)
 
 
 @schedules_bp.route("/<int:sid>/delete", methods=["POST"])
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def delete_schedule(sid):
     sched = query_one(
         "SELECT s.*, r.name AS resident_name, m.name AS medicine_name "
@@ -183,7 +184,7 @@ def delete_schedule(sid):
 
 @schedules_bp.route("/<int:sid>/toggle", methods=["POST"])
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def toggle_schedule(sid):
     sched = query_one("SELECT * FROM schedules WHERE id=?", (sid,))
     if not sched:

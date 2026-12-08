@@ -11,7 +11,7 @@
   </div>
   <div class="row">
     <a class="btn btn-outline" href="{{ url_for('schedules.list_schedules') }}">← {{ t('Schedule') }}</a>
-    {% if role in ('admin', 'doctor') %}
+    {% if role == 'caregiver' %}
       <a class="btn btn-outline" href="{{ url_for('reports.index') }}">{{ ico('chart-line-up') }} {{ t('Reports') }}</a>
     {% endif %}
   </div>

@@ -1,6 +1,11 @@
-"""Dashboards for Admin, Doctor and Caregiver roles."""
+"""The caregiver dashboard (the only dashboard in the app).
 
-from flask import Blueprint, render_template, session
+Everything is scoped to the residents assigned to the signed-in
+caretaker: their conditions, prescriptions, stock, dose times and
+today's reminders.
+"""
+
+from flask import Blueprint, redirect, render_template, session, url_for
 
 from ..auth import login_required, roles_required
 from ..db import query_all, query_one, today_str
@@ -13,185 +18,63 @@ from ..translations import tr
 dashboard_bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
 
 
-def _base_context():
-    """Shared KPI / chart data used by the admin and doctor dashboards."""
-    today = today_str()
-    ensure_dose_logs(today)
-    auto_mark_overdue()
-
-    kpis = {
-        "residents": query_one("SELECT COUNT(*) c FROM residents")["c"],
-        "medicines": query_one("SELECT COUNT(*) c FROM medicines")["c"],
-        "today_total": query_one(
-            "SELECT COUNT(*) c FROM medication_logs WHERE dose_date=?",
-            (today,))["c"],
-        "pending": query_one(
-            "SELECT COUNT(*) c FROM medication_logs "
-            "WHERE dose_date=? AND status='pending'", (today,))["c"],
-        "given": query_one(
-            "SELECT COUNT(*) c FROM medication_logs "
-            "WHERE dose_date=? AND status='given'", (today,))["c"],
-        "missed": query_one(
-            "SELECT COUNT(*) c FROM medication_logs "
-            "WHERE dose_date=? AND status='missed'", (today,))["c"],
-        "low_stock": query_one(
-            "SELECT COUNT(*) c FROM medicines "
-            "WHERE stock_quantity <= reorder_level")["c"],
-        "expired": query_one(
-            "SELECT COUNT(*) c FROM medicines WHERE expiry_date < ?",
-            (today,))["c"],
-    }
-
-    # Doughnut: today's doses by status
-    dose_status_chart = {
-        "labels": [tr("Given"), tr("Missed"), tr("Not yet given")],
-        "data": [kpis["given"], kpis["missed"], kpis["pending"]],
-    }
-
-    # Bar: last 7 days administration trend
-    trend = query_all(
-        """
-        SELECT dose_date,
-               SUM(CASE WHEN status='given'  THEN 1 ELSE 0 END) AS given,
-               SUM(CASE WHEN status='missed' THEN 1 ELSE 0 END) AS missed,
-               SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending
-          FROM medication_logs
-         WHERE dose_date >= date('now', 'localtime', '-6 days')
-         GROUP BY dose_date ORDER BY dose_date
-        """
-    )
-    trend_chart = {
-        "labels": [r["dose_date"][5:] for r in trend],
-        "given": [r["given"] or 0 for r in trend],
-        "missed": [r["missed"] or 0 for r in trend],
-        "pending": [r["pending"] or 0 for r in trend],
-    }
-
-    # Bar: stock status of medicines (top 10 by low stock)
-    stock = query_all(
-        "SELECT name, stock_quantity, reorder_level FROM medicines "
-        "ORDER BY (stock_quantity - reorder_level) ASC LIMIT 10"
-    )
-    stock_chart = {
-        "labels": [r["name"] for r in stock],
-        "data": [r["stock_quantity"] for r in stock],
-        "reorder": [r["reorder_level"] for r in stock],
-    }
-
-    low_stock = query_all(
-        "SELECT * FROM medicines WHERE stock_quantity <= reorder_level "
-        "ORDER BY stock_quantity ASC"
-    )
-    expired = query_all(
-        "SELECT * FROM medicines WHERE expiry_date < ? "
-        "ORDER BY expiry_date ASC", (today,))
-    expiring_soon = query_all(
-        "SELECT * FROM medicines WHERE expiry_date >= ? "
-        "AND date(expiry_date) <= date(?, '+30 days') "
-        "ORDER BY expiry_date ASC", (today, today))
-
-    upcoming = query_all(
-        """
-        SELECT ml.id AS log_id, ml.dose_date, ml.status,
-               s.scheduled_time, s.time_slot,
-               ml.resident_id,
-               r.name AS resident_name, r.room_number,
-               m.name AS medicine_name, m.dosage,
-               u.full_name AS caregiver_name
-          FROM medication_logs ml
-          JOIN schedules s ON s.id = ml.schedule_id
-          JOIN residents r ON r.id = ml.resident_id
-          JOIN medicines m ON m.id = ml.medicine_id
-          LEFT JOIN users u ON u.id = ml.administered_by
-         WHERE ml.dose_date = ?
-         ORDER BY s.scheduled_time, r.name
-        """,
-        (today,),
-    )
-
-    missed_recent = query_all(
-        """
-        SELECT ml.*, r.name AS resident_name, m.name AS medicine_name,
-               u.full_name AS caregiver_name
-          FROM medication_logs ml
-          JOIN residents r ON r.id = ml.resident_id
-          JOIN medicines m ON m.id = ml.medicine_id
-          LEFT JOIN users u ON u.id = ml.administered_by
-         WHERE ml.status = 'missed'
-         ORDER BY ml.dose_date DESC, ml.id DESC LIMIT 8
-        """
-    )
-
-    return dict(
-        kpis=kpis,
-        dose_status_chart=dose_status_chart,
-        trend_chart=trend_chart,
-        stock_chart=stock_chart,
-        low_stock=low_stock,
-        expired=expired,
-        expiring_soon=expiring_soon,
-        upcoming=upcoming,
-        missed_recent=missed_recent,
-        slot_labels=SLOT_LABELS,
-        status_colors=STATUS_COLORS,
-        today=today,
-    )
-
-
-# ------------------------------------------------------------------- admin
 @dashboard_bp.route("/")
 @login_required
-@roles_required("admin")
-def admin_dashboard():
-    ctx = _base_context()
-    ctx["recent_logs"] = query_all(
-        """
-        SELECT ml.*, r.name AS resident_name, m.name AS medicine_name,
-               u.full_name AS caregiver_name
-          FROM medication_logs ml
-          JOIN residents r ON r.id = ml.resident_id
-          JOIN medicines m ON m.id = ml.medicine_id
-          LEFT JOIN users u ON u.id = ml.administered_by
-         ORDER BY ml.id DESC LIMIT 10
-        """
-    )
-    return render_template("dashboard/admin.html", **ctx)
+def index():
+    """`/dashboard/` just sends people to the caretaker dashboard."""
+    return redirect(url_for("dashboard.caregiver_dashboard"))
 
 
-# ------------------------------------------------------------------ doctor
-@dashboard_bp.route("/doctor")
-@login_required
-@roles_required("doctor")
-def doctor_dashboard():
-    ctx = _base_context()
-    # Doctor sees everything clinically relevant
-    ctx["recent_logs"] = query_all(
-        """
-        SELECT ml.*, r.name AS resident_name, m.name AS medicine_name,
-               u.full_name AS caregiver_name
-          FROM medication_logs ml
-          JOIN residents r ON r.id = ml.resident_id
-          JOIN medicines m ON m.id = ml.medicine_id
-          LEFT JOIN users u ON u.id = ml.administered_by
-         WHERE ml.dose_date >= date('now', 'localtime', '-7 days')
-         ORDER BY ml.dose_date DESC, ml.id DESC LIMIT 15
-        """
-    )
-    ctx["active_prescriptions"] = query_all(
-        """
-        SELECT p.*, r.name AS resident_name, r.room_number,
-               m.name AS medicine_name, m.dosage AS med_dosage
-          FROM prescriptions p
-          JOIN residents r ON r.id = p.resident_id
-          JOIN medicines m ON m.id = p.medicine_id
-         WHERE date('now') BETWEEN date(p.start_date) AND date(p.end_date)
-         ORDER BY r.name
-        """
-    )
-    return render_template("dashboard/doctor.html", **ctx)
+def _medicines_for(resident_id, prescriptions, schedules):
+    """Merge a resident's prescriptions and schedules into one med list.
+
+    Each entry carries the dose, the times it must be given, and how much
+    of it is left in the cupboard - the three things a caretaker needs.
+    """
+    times_by_med = {}
+    for s in schedules:
+        times_by_med.setdefault(s["medicine_id"], []).append(s)
+
+    meds, used = [], set()
+    for p in prescriptions:
+        mid = p["medicine_id"]
+        slots = times_by_med.get(mid, [])
+        meds.append({
+            "id": mid,
+            "name": p["med_name"],
+            "dosage": p["dosage"],
+            "instructions": p["instructions"],
+            "stock": p["stock_quantity"],
+            "reorder": p["reorder_level"],
+            "expiry": p["expiry_date"],
+            "doctor": p["doctor_name"],
+            "times": [s["scheduled_time"] for s in slots],
+            "slots": [s["time_slot"] for s in slots],
+            "has_rx": True,
+        })
+        used.add(mid)
+
+    # schedules with no active prescription still need giving
+    for mid, slots in times_by_med.items():
+        if mid in used:
+            continue
+        s0 = slots[0]
+        meds.append({
+            "id": mid,
+            "name": s0["med_name"],
+            "dosage": s0["dosage"],
+            "instructions": "",
+            "stock": s0["stock_quantity"],
+            "reorder": s0["reorder_level"],
+            "expiry": s0["expiry_date"],
+            "doctor": "",
+            "times": [s["scheduled_time"] for s in slots],
+            "slots": [s["time_slot"] for s in slots],
+            "has_rx": False,
+        })
+    return meds
 
 
-# -------------------------------------------------------------- caregiver
 @dashboard_bp.route("/caregiver")
 @login_required
 @roles_required("caregiver")
@@ -204,33 +87,74 @@ def caregiver_dashboard():
     assigned = residents_for_user("caregiver", uid)
     resident_ids = [r["id"] for r in assigned]
 
+    kpis = dict(assigned=len(assigned), today_total=0, pending=0,
+                given=0, missed=0, low_stock=0, out_of_stock=0)
+    patients, doses, missed = [], [], []
+    next_dose = None
+
     if resident_ids:
         ph = ",".join("?" * len(resident_ids))
-        kpis = {
-            "assigned": len(assigned),
-            "today_total": query_one(
+
+        kpis.update(
+            today_total=query_one(
                 f"SELECT COUNT(*) c FROM medication_logs "
                 f"WHERE dose_date=? AND resident_id IN ({ph})",
                 (today, *resident_ids))["c"],
-            "pending": query_one(
+            pending=query_one(
                 f"SELECT COUNT(*) c FROM medication_logs "
                 f"WHERE dose_date=? AND status='pending' "
                 f"AND resident_id IN ({ph})",
                 (today, *resident_ids))["c"],
-            "given": query_one(
+            given=query_one(
                 f"SELECT COUNT(*) c FROM medication_logs "
                 f"WHERE dose_date=? AND status='given' "
                 f"AND resident_id IN ({ph})",
                 (today, *resident_ids))["c"],
-            "missed": query_one(
+            missed=query_one(
                 f"SELECT COUNT(*) c FROM medication_logs "
                 f"WHERE dose_date=? AND status='missed' "
                 f"AND resident_id IN ({ph})",
                 (today, *resident_ids))["c"],
-        }
+        )
+
+        # ---- prescriptions (who prescribed what) -----------------------
+        prescriptions = query_all(
+            f"""
+            SELECT p.resident_id, p.medicine_id, p.dosage, p.instructions,
+                   p.start_date, p.end_date,
+                   m.name AS med_name, m.stock_quantity, m.reorder_level,
+                   m.expiry_date,
+                   u.full_name AS doctor_name
+              FROM prescriptions p
+              JOIN medicines m ON m.id = p.medicine_id
+              JOIN users u ON u.id = p.doctor_id
+             WHERE p.resident_id IN ({ph})
+               AND date('now') BETWEEN date(p.start_date)
+                                    AND date(p.end_date)
+             ORDER BY m.name
+            """,
+            resident_ids,
+        )
+
+        # ---- active schedules (what time each dose is due) ------------
+        schedules = query_all(
+            f"""
+            SELECT s.resident_id, s.medicine_id, s.time_slot,
+                   s.scheduled_time,
+                   m.name AS med_name, m.dosage, m.stock_quantity,
+                   m.reorder_level, m.expiry_date
+              FROM schedules s
+              JOIN medicines m ON m.id = s.medicine_id
+             WHERE s.resident_id IN ({ph}) AND s.is_active = 1
+             ORDER BY s.scheduled_time
+            """,
+            resident_ids,
+        )
+
+        # ---- today's doses (the reminder list) ------------------------
         doses = query_all(
             f"""
-            SELECT ml.id AS log_id, ml.dose_date, ml.status, ml.missed_reason,
+            SELECT ml.id AS log_id, ml.status, ml.missed_reason,
                    s.scheduled_time, s.time_slot,
                    r.id AS resident_id, r.name AS resident_name,
                    r.room_number, r.allergies,
@@ -244,20 +168,73 @@ def caregiver_dashboard():
             """,
             (today, *resident_ids),
         )
+
         missed = query_all(
             f"""
-            SELECT ml.*, r.name AS resident_name, m.name AS medicine_name
+            SELECT ml.dose_date, ml.missed_reason,
+                   r.name AS resident_name, m.name AS medicine_name
               FROM medication_logs ml
               JOIN residents r ON r.id = ml.resident_id
               JOIN medicines m ON m.id = ml.medicine_id
              WHERE ml.status='missed' AND ml.resident_id IN ({ph})
-             ORDER BY ml.dose_date DESC LIMIT 6
+             ORDER BY ml.dose_date DESC, ml.id DESC LIMIT 6
             """,
             resident_ids,
         )
-    else:
-        kpis = dict(assigned=0, today_total=0, pending=0, given=0, missed=0)
-        doses, missed = [], []
+
+        # ---- group everything per resident ----------------------------
+        rx_by, sch_by, dose_by = {}, {}, {}
+        for r in prescriptions:
+            rx_by.setdefault(r["resident_id"], []).append(r)
+        for s in schedules:
+            sch_by.setdefault(s["resident_id"], []).append(s)
+        for d in doses:
+            dose_by.setdefault(d["resident_id"], []).append(d)
+
+        for p in assigned:
+            rid = p["id"]
+            todays = dose_by.get(rid, [])
+            p["meds"] = _medicines_for(
+                rid, rx_by.get(rid, []), sch_by.get(rid, []))
+            p["doctors"] = sorted(
+                {m["doctor"] for m in p["meds"] if m["doctor"]})
+            parts = [
+                part.strip()
+                for part in (p["medical_info"] or "").replace(";", ",").split(",")
+                if part.strip()
+            ]
+            # The first clause is the condition itself; anything after it is
+            # background notes ("pacemaker fitted 2019. Low sodium diet.").
+            p["diseases"] = parts[:1]
+            p["notes"] = " ".join(parts[1:])
+            p["todays"] = todays
+            p["pending_today"] = sum(
+                1 for d in todays if d["status"] == "pending")
+            p["given_today"] = sum(
+                1 for d in todays if d["status"] == "given")
+            p["next_time"] = next(
+                (d["scheduled_time"] for d in todays
+                 if d["status"] == "pending"), None)
+            p["has_allergy"] = bool(
+                p["allergies"]) and p["allergies"] != "None known"
+            patients.append(p)
+
+        next_dose = next(
+            (d for d in doses if d["status"] == "pending"), None)
+
+        # ---- stock running low among their patients -------------------
+        med_ids = sorted({m["id"] for p in patients for m in p["meds"]})
+        if med_ids:
+            mph = ",".join("?" * len(med_ids))
+            low = query_all(
+                f"SELECT id, name, stock_quantity, reorder_level "
+                f"FROM medicines WHERE stock_quantity <= reorder_level "
+                f"AND id IN ({mph}) ORDER BY stock_quantity",
+                med_ids,
+            )
+            kpis["low_stock"] = len(low)
+            kpis["out_of_stock"] = sum(
+                1 for m in low if m["stock_quantity"] <= 0)
 
     dose_status_chart = {
         "labels": [tr("Given"), tr("Missed"), tr("Not yet given")],
@@ -266,7 +243,7 @@ def caregiver_dashboard():
 
     return render_template(
         "dashboard/caregiver.html",
-        kpis=kpis, doses=doses, missed=missed, assigned=assigned,
-        dose_status_chart=dose_status_chart, today=today,
-        slot_labels=SLOT_LABELS, status_colors=STATUS_COLORS,
+        kpis=kpis, patients=patients, doses=doses, missed=missed,
+        next_dose=next_dose, dose_status_chart=dose_status_chart,
+        today=today, slot_labels=SLOT_LABELS, status_colors=STATUS_COLORS,
     )

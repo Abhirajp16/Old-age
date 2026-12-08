@@ -17,19 +17,13 @@
   </div>
   <div class="row">
     <a class="btn btn-outline" href="{{ url_for('residents.list_residents') }}">← {{ t('Back') }}</a>
-    {% if role in ('admin', 'doctor') %}
-      <a class="btn" href="{{ url_for('residents.edit_resident', rid=resident.id) }}">{{ ico('pencil-simple') }} {{ t('Edit') }}</a>
-    {% endif %}
-    {% if role == 'doctor' %}
-      <a class="btn" href="{{ url_for('prescriptions.add_prescription') }}?resident_id={{ resident.id }}">{{ ico('plus') }} {{ t('Prescription') }}</a>
-    {% endif %}
-    {% if role == 'admin' %}
-      <button class="btn btn-danger"
-              onclick="confirmDelete('{{ t('Delete {name} and all their records?').format(name=resident.name) }}',
-                      '{{ url_for('residents.delete_resident', rid=resident.id) }}')">
-        {{ ico('trash') }} {{ t('Delete') }}
-      </button>
-    {% endif %}
+    <a class="btn" href="{{ url_for('residents.edit_resident', rid=resident.id) }}">{{ ico('pencil-simple') }} {{ t('Edit') }}</a>
+    <a class="btn" href="{{ url_for('prescriptions.add_prescription') }}?resident_id={{ resident.id }}">{{ ico('plus') }} {{ t('Prescription') }}</a>
+    <button class="btn btn-danger"
+            onclick="confirmDelete('{{ t('Delete {name} and all their records?').format(name=resident.name) }}',
+                    '{{ url_for('residents.delete_resident', rid=resident.id) }}')">
+      {{ ico('trash') }} {{ t('Delete') }}
+    </button>
   </div>
 </div>
 
@@ -89,7 +83,7 @@
   <div class="card">
     <div class="card-head">
       <h2>{{ ico('calendar-blank') }} {{ t('Active Schedules') }}</h2>
-      {% if role in ('admin', 'doctor') %}
+      {% if role == 'caregiver' %}
         <a class="btn btn-outline btn-sm" href="{{ url_for('schedules.create_schedule') }}">{{ ico('plus') }} {{ t('Add') }}</a>
       {% endif %}
     </div>
@@ -124,16 +118,14 @@
 <div class="card">
   <div class="card-head">
     <h2>{{ ico('clipboard-text') }} {{ t('Prescriptions') }}</h2>
-    {% if role == 'doctor' %}
-      <a class="btn btn-outline btn-sm" href="{{ url_for('prescriptions.add_prescription') }}">{{ ico('plus') }} {{ t('New Prescription') }}</a>
-    {% endif %}
+    <a class="btn btn-outline btn-sm" href="{{ url_for('prescriptions.add_prescription') }}">{{ ico('plus') }} {{ t('New Prescription') }}</a>
   </div>
   <div class="table-wrap">
     <table>
       <thead>
         <tr><th>{{ t('Medicine') }}</th><th>{{ t('Dosage') }}</th><th class="hide-sm">{{ t('Instructions') }}</th>
             <th>{{ t('Period') }}</th><th>{{ t('Prescribed by') }}</th>
-            {% if role in ('admin', 'doctor') %}<th></th>{% endif %}</tr>
+            {% if role == 'caregiver' %}<th></th>{% endif %}</tr>
       </thead>
       <tbody>
         {% for p in prescriptions %}
@@ -143,7 +135,7 @@
           <td class="hide-sm muted">{{ p.instructions or '—' }}</td>
           <td class="nowrap muted">{{ p.start_date }} → {{ p.end_date }}</td>
           <td class="muted">{{ p.doctor_name }}</td>
-          {% if role in ('admin', 'doctor') %}
+          {% if role == 'caregiver' %}
           <td class="nowrap">
             <a class="btn btn-outline btn-sm"
                href="{{ url_for('prescriptions.edit_prescription', pid=p.id) }}">{{ t('Edit') }}</a>
@@ -151,7 +143,7 @@
           {% endif %}
         </tr>
         {% else %}
-          {{ empty_row(6 if role in ('admin','doctor') else 5, ico('clipboard-text'), 'No prescriptions recorded') }}
+          {{ empty_row(6 if role == 'caregiver' else 5, ico('clipboard-text'), 'No prescriptions recorded') }}
         {% endfor %}
       </tbody>
     </table>

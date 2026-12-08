@@ -72,13 +72,14 @@
       </form>
 
       <div class="demo-box">
-        <b>{{ ico('graduation-cap') }} {{ t('Demo accounts') }}</b>
+        <b>{{ ico('user') }} {{ t('Demo account') }}</b>
         <table>
           <tr><th>{{ t('Role') }}</th><th>{{ t('Username') }}</th><th>{{ t('Password') }}</th></tr>
-          <tr><td>{{ t('Admin') }}</td><td><code>admin</code></td><td><code>admin123</code></td></tr>
-          <tr><td>{{ t('Doctor') }}</td><td><code>doctor</code></td><td><code>doctor123</code></td></tr>
           <tr><td>{{ t('Caregiver') }}</td><td><code>caregiver</code></td><td><code>caregiver123</code></td></tr>
         </table>
+        <p class="muted" style="margin:.6rem 0 0;font-size:.8rem">
+          {{ t('This system is for caretakers only.') }}
+        </p>
       </div>
     </div>
   </section>

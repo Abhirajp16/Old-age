@@ -68,7 +68,7 @@ def overview():
 
 @inventory_bp.route("/adjust", methods=["POST"])
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def adjust():
     medicine_id = request.form.get("medicine_id", type=int)
     change = request.form.get("change")
@@ -89,7 +89,7 @@ def adjust():
 
 @inventory_bp.route("/receive", methods=["POST"])
 @login_required
-@roles_required("admin")
+@roles_required("caregiver")
 def receive():
     """Quick 'receive delivery' form on the inventory page."""
     medicine_id = request.form.get("medicine_id", type=int)
@@ -105,7 +105,7 @@ def receive():
 
 @inventory_bp.route("/transactions")
 @login_required
-@roles_required("admin", "doctor")
+@roles_required("caregiver")
 def transactions():
     rows = query_all(
         """
