@@ -82,7 +82,7 @@
         <tr data-dose-row>
           <td class="nowrap">
             <b>{{ d.dose_date }}</b>
-            <div class="muted">{{ d.scheduled_time }} · {{ t(slot_labels.get(d.time_slot, d.time_slot)) }}</div>
+            <div class="muted">{{ fmt_time(d.scheduled_time, part=False) }} · {{ t(slot_labels.get(d.time_slot, d.time_slot)) }}</div>
           </td>
           <td>
             <a href="{{ url_for('residents.view_resident', rid=d.resident_id) }}">
@@ -145,7 +145,7 @@
           <td><b>{{ d.resident_name }}</b></td>
           <td>{{ d.medicine_name }}</td>
           <td>{{ t(slot_labels.get(d.time_slot, d.time_slot)) }}</td>
-          <td class="nowrap">{{ d.scheduled_time }}</td>
+          <td class="nowrap">{{ fmt_time(d.scheduled_time, part=False) }}</td>
           <td class="hide-sm muted nowrap">
             {{ d.sched_start }} → {{ d.sched_end or t('open') }}
           </td>

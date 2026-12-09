@@ -125,7 +125,7 @@
         {% for r in rows %}
         <tr>
           <td class="nowrap"><b>{{ r.dose_date }}</b></td>
-          <td class="nowrap muted">{{ r.scheduled_time }}</td>
+          <td class="nowrap muted">{{ fmt_time(r.scheduled_time) }}</td>
           <td>{{ r.medicine_name }} <span class="muted">({{ r.dosage }})</span></td>
           <td>{{ status_badge(r.status) }}</td>
           <td class="hide-sm muted">{{ r.caregiver_name or '—' }}</td>

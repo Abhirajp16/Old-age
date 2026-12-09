@@ -13,7 +13,7 @@ from ..helpers import (
     SLOT_LABELS, STATUS_COLORS, STATUS_LABELS, ensure_dose_logs,
     auto_mark_overdue, residents_for_user,
 )
-from ..translations import tr
+from ..translations import fmt_time, tr
 
 dashboard_bp = Blueprint("dashboard", __name__, url_prefix="/dashboard")
 
@@ -83,21 +83,23 @@ def _stock_phrase(stock):
 
 
 def _join_times(times):
-    """08:00 / 08:00 and 18:00 / 08:00, 13:00 and 18:00"""
+    """08:00 / 08:00 and 18:00 / 08:00, 13:00 and 18:00 (spoken as 12-hour)"""
     if not times:
         return ""
-    if len(times) == 1:
-        return times[0]
-    if len(times) == 2:
-        return f"{times[0]} {tr('and')} {times[1]}"
-    return ", ".join(times[:-1]) + f" {tr('and')} {times[-1]}"
+    shown = [fmt_time(t) for t in times]
+    if len(shown) == 1:
+        return shown[0]
+    if len(shown) == 2:
+        return f"{shown[0]} {tr('and')} {shown[1]}"
+    return ", ".join(shown[:-1]) + f" {tr('and')} {shown[-1]}"
 
 
 def _med_sentence(m):
     """One medicine as a single spoken sentence."""
     bits = [f"{m['name']}, {m['dosage']}"]
     if m["times"]:
-        bits.append(tr("at") + " " + _join_times(m["times"]))
+        # "at 8:00 AM" / "सुबह 8:00 बजे" - the wording differs per language
+        bits.append(tr("at {time}").format(time=_join_times(m["times"])))
     bits.append(_stock_phrase(m["stock"]))
     return ", ".join(bits) + "."
 
@@ -115,21 +117,22 @@ def _patient_speech(p):
     else:
         bits.append(tr("No medicine prescribed yet."))
     if p.get("next_time"):
-        bits.append(tr("Next dose at") + " " + p["next_time"] + ".")
+        bits.append(tr("Next dose at") + " " + fmt_time(p["next_time"]) + ".")
     return " ".join(bits)
 
 
 def _dose_speech(d):
     """One reminder row as a spoken line."""
+    when = fmt_time(d["scheduled_time"])
     if d["status"] == "pending":
         return tr("Reminder: give {med} {dose} to {name} at {time}. {stock} left.").format(
             med=d["medicine_name"], dose=d["dosage"],
-            name=d["resident_name"], time=d["scheduled_time"],
+            name=d["resident_name"], time=when,
             stock=_stock_phrase(d["stock_quantity"]))
     return tr("{name} - {med} at {time}: {status}.").format(
         name=d["resident_name"], med=d["medicine_name"],
-        time=d["scheduled_time"],
-        status=STATUS_LABELS.get(d["status"], d["status"]))
+        time=when,
+        status=tr(STATUS_LABELS.get(d["status"], d["status"])))
 
 
 @dashboard_bp.route("/caregiver")

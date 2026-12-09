@@ -578,4 +578,5 @@ STRINGS = {
     "left": "మిగిలింది",
     "there": "మీరు",
     "{name} - {med} at {time}: {status}.": "{name} - {time}కు {med}: {status}.",
+    "at {time}": "{time}కు",
 }

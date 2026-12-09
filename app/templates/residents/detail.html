@@ -98,7 +98,7 @@
               <div class="muted">{{ s.dosage }}</div>
             </td>
             <td>{{ t(s.time_slot | capitalize) }}</td>
-            <td class="nowrap">{{ s.scheduled_time }}</td>
+            <td class="nowrap">{{ fmt_time(s.scheduled_time, part=False) }}</td>
             <td>
               <span class="badge-pill {{ 'b-given' if s.is_active else 'b-muted' }}">
                 {{ t('Active') if s.is_active else t('Inactive') }}
@@ -168,7 +168,7 @@
         {% for h in history[:25] %}
         <tr>
           <td class="nowrap">{{ h.dose_date }}</td>
-          <td class="nowrap muted">{{ h.logged_at[11:16] if h.logged_at else '—' }}</td>
+          <td class="nowrap muted">{{ fmt_time(h.logged_at[11:16]) if h.logged_at else '—' }}</td>
           <td>{{ h.medicine_name }} <span class="muted">({{ h.dosage }})</span></td>
           <td>{{ status_badge(h.status) }}</td>
           <td class="hide-sm muted">{{ h.caregiver_name or '—' }}</td>

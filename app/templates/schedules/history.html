@@ -72,7 +72,7 @@
         <tr>
           <td class="nowrap"><b>{{ r.dose_date }}</b></td>
           <td class="hide-sm nowrap muted">
-            {{ r.scheduled_time }} · {{ t(slot_labels.get(r.time_slot, r.time_slot)) }}
+            {{ fmt_time(r.scheduled_time, part=False) }} · {{ t(slot_labels.get(r.time_slot, r.time_slot)) }}
           </td>
           <td>
             <a href="{{ url_for('residents.view_resident', rid=r.resident_id) }}">

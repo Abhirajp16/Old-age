@@ -578,4 +578,5 @@ STRINGS = {
     "left": "மீதம்",
     "there": "நீங்கள்",
     "{name} - {med} at {time}: {status}.": "{name} - {time}க்கு {med}: {status}.",
+    "at {time}": "{time}க்கு",
 }

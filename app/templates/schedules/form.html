@@ -47,7 +47,7 @@
           {% for key, label in slot_labels.items() %}
             <option value="{{ key }}"
               {{ 'selected' if schedule and schedule.time_slot == key }}>
-              {{ t(label) }} ({{ slot_times[key] }})
+              {{ t(label) }} ({{ fmt_time(slot_times[key], part=False) }})
             </option>
           {% endfor %}
         </select>

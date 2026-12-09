@@ -72,3 +72,55 @@ def tr(key, lang=None):
 def lang_table(lang=None):
     """The whole dictionary for one language (used for the JS side)."""
     return STRINGS.get(lang or current_lang()) or {}
+
+
+# Which part of the day a clock hour falls in.  The four words are the
+# same ones the schedule slots use, so "Morning 8:00" on screen matches
+# the "Morning" slot label next to it.
+def _part_of_day(hour):
+    if 5 <= hour < 12:
+        return "Morning"
+    if 12 <= hour < 16:
+        return "Afternoon"
+    if 16 <= hour < 19:
+        return "Evening"
+    return "Night"
+
+
+def fmt_time(value, lang=None, part=True):
+    """Turn a stored 24-hour time into a 12-hour one for reading.
+
+        08:00 -> "8:00 AM"      (English: clock time + AM/PM)
+        08:00 -> "सुबह 8:00"     (other languages: part of day + clock)
+
+    ``part=False`` gives the bare clock ("8:00") for places that already
+    print the slot word ("Morning", "सुबह") right next to it.
+
+    ``data-remind-time`` and the schedule form keep the raw value on
+    purpose: JavaScript and the database still need 24-hour times.
+    Anything unparseable is returned untouched.
+    """
+    if not value:
+        return value
+    text = str(value).strip()
+    prefix = ""
+    if " " in text:                       # full stamp: "2026-12-09 20:28:11"
+        prefix, text = text.split(" ", 1)
+    bits = text.split(":")
+    try:
+        hour = int(bits[0])
+        minute = int(bits[1]) if len(bits) > 1 else 0
+    except (TypeError, ValueError):
+        return value
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        return value
+
+    lang = lang or current_lang()
+    clock = f"{hour % 12 or 12}:{minute:02d}"
+    if not part:
+        shown = clock
+    elif lang == "en":
+        shown = f"{clock} {'AM' if hour < 12 else 'PM'}"
+    else:
+        shown = f"{tr(_part_of_day(hour), lang)} {clock}"
+    return f"{prefix}, {shown}" if prefix else shown

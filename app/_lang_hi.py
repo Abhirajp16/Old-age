@@ -578,4 +578,5 @@ STRINGS = {
     "left": "शेष",
     "there": "आप",
     "{name} - {med} at {time}: {status}.": "{name} - {time} पर {med}: {status}।",
+    "at {time}": "{time} बजे",
 }

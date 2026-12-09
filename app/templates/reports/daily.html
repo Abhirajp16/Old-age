@@ -73,7 +73,7 @@
         {% for r in rows %}
         <tr>
           <td class="nowrap">
-            <b>{{ r.scheduled_time }}</b>
+            <b>{{ fmt_time(r.scheduled_time, part=False) }}</b>
             <div class="muted">{{ t(r.time_slot | capitalize) }}</div>
           </td>
           <td>

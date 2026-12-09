@@ -17,7 +17,7 @@
   </div>
   <aside class="hero-aside">
     {% if next_dose %}
-      <div class="hero-big">{{ next_dose.scheduled_time }}</div>
+      <div class="hero-big">{{ fmt_time(next_dose.scheduled_time) }}</div>
       <div class="hero-note">{{ ico('bell') }} {{ next_dose.medicine_name }} · {{ next_dose.resident_name }}</div>
       <div class="hero-note muted">{{ t('Next reminder') }}</div>
     {% else %}
@@ -124,7 +124,7 @@
               <b>{{ m.name }}</b>
               <div class="med-sub">
                 {{ m.dosage }}
-                {% for tm in m.times %}<span class="time-pill">{{ tm }}</span>{% endfor %}
+                {% for tm in m.times %}<span class="time-pill">{{ fmt_time(tm) }}</span>{% endfor %}
                 {% if not m.times %}<span class="muted">—</span>{% endif %}
               </div>
               {% if m.instructions %}<div class="muted">{{ m.instructions }}</div>{% endif %}
@@ -149,7 +149,7 @@
       <footer class="patient-foot">
         <span class="muted">
           {% if p.next_time %}
-            {{ ico('alarm') }} {{ t('Next') }} <b>{{ p.next_time }}</b>
+            {{ ico('alarm') }} {{ t('Next') }} <b>{{ fmt_time(p.next_time) }}</b>
           {% else %}
             {{ ico('check-circle') }} {{ t('Nothing due right now') }}
           {% endif %}
@@ -210,7 +210,7 @@
             data-remind-time="{{ d.scheduled_time }}"
             data-remind-text="{{ d.speak }}">
           <td class="nowrap">
-            <b>{{ d.scheduled_time }}</b>
+            <b>{{ fmt_time(d.scheduled_time, part=False) }}</b>
             <div class="muted">{{ t(slot_labels.get(d.time_slot, d.time_slot)) }}</div>
           </td>
           <td>

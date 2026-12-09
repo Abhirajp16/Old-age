@@ -22,7 +22,7 @@
       <tbody>
         {% for tx in rows %}
         <tr>
-          <td class="nowrap muted">{{ tx.created_at }}</td>
+          <td class="nowrap muted">{{ fmt_time(tx.created_at) if tx.created_at else '—' }}</td>
           <td><b>{{ tx.medicine_name }}</b></td>
           <td>
             <span class="badge-pill {{ 'b-given' if tx.change > 0 else 'b-missed' }}">

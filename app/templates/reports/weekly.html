@@ -84,7 +84,7 @@
         {% for r in rows %}
         <tr>
           <td class="nowrap"><b>{{ r.dose_date }}</b></td>
-          <td class="nowrap muted">{{ r.scheduled_time }}</td>
+          <td class="nowrap muted">{{ fmt_time(r.scheduled_time) }}</td>
           <td>
             <b>{{ r.resident_name }}</b>
             <div class="muted">{{ t('Room {n}').format(n=r.room_number) }}</div>

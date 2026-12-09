@@ -58,7 +58,7 @@
           <tr>
             <td class="nowrap">
               <b>{{ d.dose_date }}</b>
-              <div class="muted">{{ d.scheduled_time }} · {{ t(d.slot_label) }}</div>
+              <div class="muted">{{ fmt_time(d.scheduled_time, part=False) }} · {{ t(d.slot_label) }}</div>
             </td>
             <td>
               <b>{{ d.resident_name }}</b>
@@ -91,7 +91,7 @@
           <tr>
             <td class="nowrap">
               <b>{{ d.dose_date }}</b>
-              <div class="muted">{{ d.scheduled_time }} · {{ t(d.slot_label) }}</div>
+              <div class="muted">{{ fmt_time(d.scheduled_time, part=False) }} · {{ t(d.slot_label) }}</div>
             </td>
             <td>
               <b>{{ d.resident_name }}</b>

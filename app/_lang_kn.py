@@ -578,4 +578,5 @@ STRINGS = {
     "left": "ಉಳಿದಿದೆ",
     "there": "ನೀವು",
     "{name} - {med} at {time}: {status}.": "{name} - {time}ಗೆ {med}: {status}.",
+    "at {time}": "{time}ಗೆ",
 }

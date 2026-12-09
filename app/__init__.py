@@ -8,7 +8,7 @@ from flask import Flask, redirect, request, session, url_for
 
 from .db import init_db
 from .auth import auth_bp, current_role, current_user_id, roles_required
-from .translations import LANGUAGES, current_lang, lang_table, tr
+from .translations import LANGUAGES, current_lang, fmt_time, lang_table, tr
 
 
 def create_app():
@@ -36,6 +36,8 @@ def create_app():
     app.jinja_env.globals["LANGUAGES"] = LANGUAGES
     app.jinja_env.globals["get_lang"] = current_lang
     app.jinja_env.globals["lang_table"] = lang_table
+    # 08:00 -> "8:00 AM" / "सुबह 8:00" wherever a time is shown
+    app.jinja_env.globals["fmt_time"] = fmt_time
 
     # ---- database ------------------------------------------------------
     init_db()

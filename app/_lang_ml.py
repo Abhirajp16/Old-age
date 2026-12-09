@@ -578,4 +578,5 @@ STRINGS = {
     "left": "ബാക്കി",
     "there": "നിങ്ങൾ",
     "{name} - {med} at {time}: {status}.": "{name} - {time}ന് {med}: {status}.",
+    "at {time}": "{time}ന്",
 }
