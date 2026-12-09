@@ -65,26 +65,27 @@
     return (document.documentElement.lang || 'en').split('-')[0].toLowerCase();
   }
 
+  /* Returns a voice matching the page language, or null.
+     When nothing matches we deliberately return null instead of falling
+     back to English: u.lang then carries the page language and the
+     operating system picks its own voice for it, so a Hindi/Kannada/etc
+     page is never read out in English by a stray en-* voice.          */
   function pickVoice() {
     if (!voices.length) return null;
     var lang = pageLang();
     var exact = voices.filter(function (v) {
       return (v.lang || '').replace('_', '-').toLowerCase().indexOf(lang) === 0;
     });
-    if (exact.length) {
-      // prefer a local (non-network) voice when there is a choice
-      var local = exact.filter(function (v) { return v.localService; });
-      return local[0] || exact[0];
-    }
-    var en = voices.filter(function (v) {
-      return (v.lang || '').toLowerCase().indexOf('en') === 0;
-    });
-    return en[0] || voices[0];
+    if (!exact.length) return null;
+    // prefer a local (non-network) voice when there is a choice
+    var local = exact.filter(function (v) { return v.localService; });
+    return local[0] || exact[0];
   }
 
   /* ---------------------------------------------------- speaking */
   function utterance(text) {
     var u = new SpeechSynthesisUtterance(text);
+    refreshVoices();               // voices can arrive late in some browsers
     var v = pickVoice();
     if (v) u.voice = v;
     u.lang = v ? v.lang : (document.documentElement.lang || 'en');
