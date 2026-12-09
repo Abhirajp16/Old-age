@@ -1,1 +1,6 @@
+# CareMed — the only third-party dependency is Flask.
+# Everything else (SQLite, speech, TTS client, CSV) uses the Python
+# standard library, and Chart.js / fonts / icons are vendored in app/static.
+#
+# Requires Python 3.9+ (tested on 3.11).
 Flask>=3.0.0
