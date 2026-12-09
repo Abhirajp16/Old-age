@@ -141,6 +141,15 @@ check("read-aloud buttons present", 1 if 'data-speak=' in body else 0, 1)
 check("due doses carry a spoken reminder",
       1 if 'data-remind-time=' in body else 0, 1)
 
+# ---- cloud TTS fallback (languages with no local voice) ----
+_st, _ = fetch(op, "/api/tts?lang=hi&q=" + urllib.parse.quote("नमस्ते"))
+check("tts requires a session", _st, 302)
+_st, _ = fetch(c, "/api/tts?lang=hi")
+check("tts rejects an empty request", _st, 400)
+_st, _ = fetch(c, "/api/tts?lang=zz&q=" + urllib.parse.quote("hello"))
+check("tts answers (audio, or clean 502 offline)",
+      1 if _st in (200, 502) else _st, 1)
+
 print("\n===== ROLE ENFORCEMENT =====")
 # the retired dashboards are gone for good
 for path, label in [

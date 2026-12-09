@@ -51,6 +51,7 @@ def create_app():
     from .routes.prescriptions import prescriptions_bp
     from .routes.reports import reports_bp
     from .routes.notifications import notifications_bp
+    from .routes.tts import tts_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -61,6 +62,7 @@ def create_app():
     app.register_blueprint(prescriptions_bp)
     app.register_blueprint(reports_bp)
     app.register_blueprint(notifications_bp)
+    app.register_blueprint(tts_bp)
 
     # ---- template helpers ---------------------------------------------
     from markupsafe import Markup

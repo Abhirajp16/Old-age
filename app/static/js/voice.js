@@ -4,7 +4,10 @@
    doses that come due while the dashboard is open.
 
    Uses the browser's built-in speech engine (speechSynthesis):
-   no API key, no cost, no network needed.
+   no API key, no cost, no network needed.  When that engine has no
+   voice for the current language (Chrome/Brave without a matching
+   Windows voice) it streams spoken audio from /api/tts instead, so
+   every language can be heard in every browser.
    ============================================================ */
 
 (function () {
@@ -83,6 +86,17 @@
   }
 
   /* ---------------------------------------------------- speaking */
+  /* Two ways to be heard:
+     1. the browser's own engine - used whenever it has a voice for the
+        page language (Edge's online voices, or a Windows voice pack
+        such as Hindi/Tamil).  Free and works offline.
+     2. streamed audio from /api/tts - used when it does not, so Chrome
+        and Brave can still speak Kannada/Telugu/Malayalam.            */
+  var audio = null;         // <audio> element playing cloud speech
+  var aborter = null;       // in-flight cloud request
+  var epoch = 0;            // bumped by stop(): stale callbacks stay quiet
+  var cloudOff = false;     // set once the cloud endpoint has failed
+
   function utterance(text) {
     var u = new SpeechSynthesisUtterance(text);
     refreshVoices();               // voices can arrive late in some browsers
@@ -94,35 +108,49 @@
     return u;
   }
 
-  /** Speak immediately: drop anything queued and start over. */
-  function speakNow(text) {
-    if (!SUPPORTED || !text) return false;
-    queue = [];
-    busy = false;
-    try { synth.cancel(); } catch (e) {}
+  /* Cloud speech is only chosen once the browser has handed us its voice
+     list and none of those voices speaks the page language.  If the list
+     is not ready yet we stay local rather than fetching for nothing.  */
+  function useCloud() {
+    if (cloudOff) return false;
+    if (!SUPPORTED) return true;
+    refreshVoices();
+    if (!voices.length) return false;
+    return pickVoice() === null;
+  }
+
+  /** Split a long sentence into pieces the reader will accept. */
+  function splitChunks(text) {
+    var pieces = String(text).match(/[^.!?।]+[.!?।]*/g) || [String(text)];
+    var out = [], cur = '';
+    pieces.forEach(function (piece) {
+      var p = piece.trim();
+      if (!p) return;
+      if (cur && cur.length + p.length + 1 > 170) {
+        out.push(cur);
+        cur = p;
+      } else {
+        cur = cur ? cur + ' ' + p : p;
+      }
+      while (cur.length > 280) {      // one unusually long clause
+        out.push(cur.slice(0, 280));
+        cur = cur.slice(280);
+      }
+    });
+    if (cur) out.push(cur);
+    return out.length ? out : [String(text)];
+  }
+
+  /** One queued item through the browser's own speech engine. */
+  function localSpeak(text, mine, done) {
     var u = utterance(text);
-    synth.speak(u);
-    return true;
-  }
-
-  /** Add to the queue (used by the automatic reminders). */
-  function say(text) {
-    if (!SUPPORTED || !text) return;
-    queue.push(text);
-    pump();
-  }
-
-  function pump() {
-    if (busy || !queue.length || !SUPPORTED) return;
-    busy = true;
-    var u = utterance(queue.shift());
     var finished = false;
     var finish = function () {
       if (finished) return;
       finished = true;
       clearTimeout(guard);
-      busy = false;
-      pump();
+      if (mine !== epoch) return;     // stopped while speaking
+      done();
     };
     // Some browsers never fire onend when no voice is installed, so the
     // queue must be able to move on by itself.
@@ -132,13 +160,128 @@
     try { synth.speak(u); } catch (e) { finish(); }
   }
 
+  /** One queued item as streamed audio, chunk by chunk. */
+  function cloudSpeak(text, mine, done) {
+    var chunks = splitChunks(text);
+    var lang = document.documentElement.lang || 'en';
+    var i = 0;
+
+    // Cloud refused (offline, blocked, autoplay): give up on it for the
+    // rest of the session and let the built-in engine carry the remainder.
+    var fallback = function (from) {
+      if (mine !== epoch) return;
+      cloudOff = true;
+      localSpeak(chunks.slice(from).join(' '), mine, done);
+    };
+
+    var next = function () {
+      if (mine !== epoch) return;
+      if (i >= chunks.length) { done(); return; }
+      var idx = i;
+      var chunk = chunks[i++];
+      var ctrl = typeof AbortController === 'function'
+        ? new AbortController() : null;
+      aborter = ctrl;
+      var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 12000);
+
+      var fail = function () { clearTimeout(timer); fallback(idx); };
+
+      fetch('/api/tts?lang=' + encodeURIComponent(lang) +
+            '&q=' + encodeURIComponent(chunk),
+            ctrl ? { signal: ctrl.signal } : undefined)
+        .then(function (res) {
+          var type = (res.headers.get('content-type') || '').toLowerCase();
+          if (!res.ok || type.indexOf('audio') !== 0) throw new Error('tts');
+          return res.blob();
+        })
+        .then(function (blob) {
+          clearTimeout(timer);
+          if (mine !== epoch) return;
+          var src = URL.createObjectURL(blob);
+          var el = new Audio(src);
+          audio = el;
+          var ended = false;
+          var finish = function (ok) {
+            if (ended) return;
+            ended = true;
+            if (audio === el) audio = null;
+            try { URL.revokeObjectURL(src); } catch (e) {}
+            if (mine !== epoch) return;
+            if (ok) next();
+            else fallback(idx);
+          };
+          el.onended = function () { finish(true); };
+          el.onerror = function () { finish(false); };
+          var played = el.play();
+          if (played && played.catch) {
+            played.catch(function () { finish(false); });  // autoplay blocked
+          }
+        })
+        .catch(fail);
+    };
+
+    next();
+  }
+
+  /** Speak immediately: drop anything queued and start over. */
+  function speakNow(text) {
+    if (!text) return false;
+    stop();
+    queue.push(text);
+    pump();
+    return true;
+  }
+
+  /** Add to the queue (used by the automatic reminders). */
+  function say(text) {
+    if (!text) return;
+    queue.push(text);
+    pump();
+  }
+
+  function pump() {
+    if (busy || !queue.length) return;
+    busy = true;
+    var text = queue.shift();
+    var mine = epoch;
+    var finish = function () {
+      if (mine !== epoch) return;     // stopped or interrupted
+      busy = false;
+      pump();
+    };
+    if (useCloud()) cloudSpeak(text, mine, finish);
+    else localSpeak(text, mine, finish);
+  }
+
   function stop() {
+    epoch++;
     queue = [];
     busy = false;
+    if (aborter) { try { aborter.abort(); } catch (e) {} aborter = null; }
+    if (audio) { try { audio.pause(); } catch (e) {} audio = null; }
     if (SUPPORTED) { try { synth.cancel(); } catch (e) {} }
   }
 
   window.CareMedVoice = { speak: speakNow, stop: stop, supported: SUPPORTED };
+
+  /* Chrome refuses to play audio that starts without a gesture.  Playing
+     one silent frame on the first click unlocks it, so the automatic
+     reminders (which nobody clicked) are still audible later.          */
+  (function unlockAudio() {
+    var unlock = function () {
+      document.removeEventListener('click', unlock, true);
+      try {
+        var silent = new Audio(
+          'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9'
+          + 'AAACABAAZGF0YQAAAAA=');
+        silent.muted = true;
+        var p = silent.play();
+        if (p && p.catch) p.catch(function () {});
+        setTimeout(function () { try { silent.pause(); } catch (e) {} }, 300);
+      } catch (e) { /* nothing to unlock */ }
+    };
+    document.addEventListener('click', unlock, true);
+  })();
 
   /* --------------------------------------------- read-aloud buttons */
   document.addEventListener('click', function (ev) {
